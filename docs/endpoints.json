@@ -1,0 +1,97 @@
+[
+  {
+    "method": "GET",
+    "path": "/me",
+    "description": "Информация о токене, балансы, Yandex OAuth"
+  },
+  {
+    "method": "GET",
+    "path": "/balance",
+    "description": "Текущий баланс пользователя"
+  },
+  {
+    "method": "GET",
+    "path": "/prices",
+    "description": "Полный прайс по моделям"
+  },
+  {
+    "method": "GET",
+    "path": "/capabilities",
+    "description": "**Самоописывающийся каталог**: все модели + их параметры + лимиты"
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "description": "Status check + последние ошибки"
+  },
+  {
+    "method": "GET",
+    "path": "/generations",
+    "description": "История генераций; каждый элемент содержит display_url — подписанную ссылку на файл, работает без логина 7 дней (nullable)"
+  },
+  {
+    "method": "POST",
+    "path": "/generate",
+    "description": "Запуск генерации (любого типа). strict=true — отклонять несовместимые поля до списания. type=text отвечает синхронно, оплата по фактическим токенам"
+  },
+  {
+    "method": "POST",
+    "path": "/generate/estimate",
+    "description": "**Dry-run**: валидация + цена тела /generate БЕЗ списания (free)"
+  },
+  {
+    "method": "POST",
+    "path": "/webhook-test",
+    "description": "Отправить подписанное тестовое событие на ваш callback_url (free)"
+  },
+  {
+    "method": "POST",
+    "path": "/upload-media",
+    "description": "Загрузка файла (image / video / audio)"
+  },
+  {
+    "method": "GET",
+    "path": "/generation/{id}/status",
+    "description": "Статус + результаты + error_message + cost + refunded"
+  },
+  {
+    "method": "POST",
+    "path": "/safety-check",
+    "description": "Pre-action risk assessment (бесплатно)"
+  },
+  {
+    "method": "GET",
+    "path": "/voices",
+    "description": "**Каталог голосов ElevenLabs** (97 голосов, фильтры: ?gender=female&category=professional&search=calm)"
+  },
+  {
+    "method": "POST",
+    "path": "/voice/validate",
+    "description": "Suno Voice: загрузка аудио для клонирования голоса (50₽)"
+  },
+  {
+    "method": "GET",
+    "path": "/voice/validate-info",
+    "description": "Suno Voice: получить верификационную фразу (polling, бесплатно)"
+  },
+  {
+    "method": "POST",
+    "path": "/voice/generate",
+    "description": "Suno Voice: отправить запись фразы (бесплатно)"
+  },
+  {
+    "method": "GET",
+    "path": "/voice/status",
+    "description": "Suno Voice: статус создания голоса → voice_id (polling, бесплатно)"
+  },
+  {
+    "method": "POST",
+    "path": "/voice/regenerate",
+    "description": "Suno Voice: перегенерация истёкшей фразы (бесплатно)"
+  },
+  {
+    "method": "GET",
+    "path": "/voice/list",
+    "description": "Suno Voice: список ваших кастомных голосов (бесплатно)"
+  }
+]

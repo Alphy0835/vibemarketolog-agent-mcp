@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vibemarketolog-agent-docs": {
+      "command": "python",
+      "args": ["tools/mcp_server.py"]
+    }
+  }
+}
