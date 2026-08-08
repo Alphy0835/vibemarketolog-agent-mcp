@@ -1,0 +1,32 @@
+# Agent API — VibeMarketolog
+
+> Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.
+
+Source: https://lk.vibemarketolog.ru/docs/agent-api (split 2026-08-08). Machine-readable catalog: `GET /capabilities` (no auth).
+
+## Docs
+
+- [Аутентификация](docs/01-аутентификация.md): Все запросы требуют Bearer-токен:
+- [MCP: подключение в Claude и ChatGPT](docs/02-mcp-подключение-в-claude-и-chatgpt.md): Платформа работает как MCP-сервер (Model Context Protocol): Streamable HTTP, JSON-RPC 2.0, версия протокола 2025-06-18. Её можно подключить 
+- [Лимиты и скоупы](docs/03-лимиты-и-скоупы.md): Дневной лимит трат (daily_spend_limit) настраивается на странице токена. Когда лимит достигнут — 429 daily_spend_limit_exceeded. Лимит заним
+- [Endpoint reference](docs/04-endpoint-reference.md): Совет: перед интеграцией сделайте GET /capabilities — там лежит полная JSON-схема всех моделей и их параметров.
+- [Генерация: общая модель](docs/05-генерация-общая-модель.md): Универсальная точка входа: одинаковый формат для всех типов (image/text/video/voice/music).
+- [Видео-модели — параметры и примеры](docs/06-видео-модели-параметры-и-примеры.md): Самая частая ошибка агентов — слать image_input для видео. image_input существует только для
+type: image (nano-banana / gpt-image / seedream
+- [Текстовые модели (type=text)](docs/07-текстовые-модели-typetext.md): Чем отличается от остальных типов:
+- [Изображения / звук / музыка](docs/08-изображения-звук-музыка.md): Модели: suno-v5 (89₽), suno-v5-instrumental (89₽), suno-v5.5 (99₽, улучшенное качество), suno-v5.5-instrumental (99₽).
+- [Upload media](docs/09-upload-media.md): Загрузка стабильно-доступного файла. URL действует ~7 дней, хранится на нашем домене.
+- [Webhook callback](docs/10-webhook-callback.md): Передайте callback_url в POST /generate — мы пришлём результат сами, как только генерация завершится. Не нужно поллить.
+- [Pre-charge validation и коды ошибок](docs/11-pre-charge-validation-и-коды-ошибок.md): Все URL-поля (image_urls, reference_image_urls, reference_video_urls, reference_audio_urls, first_frame_url, last_frame_url, character_image
+- [Strict-mode — защита от лишних списаний](docs/12-strict-mode-защита-от-лишних-списаний.md): По умолчанию /generate берёт только релевантные поля, а лишние молча отбрасывает. Чтобы поймать
+ошибку ДО списания, передайте strict=true:
+- [Dry-run — POST /generate/estimate](docs/13-dry-run-post-generateestimate.md): Те же поля, что у /generate, но без запуска генерации и без списания. Pre-flight перед платной
+операцией:
+- [Webhook self-test — POST /webhook-test](docs/14-webhook-self-test-post-webhook-test.md): Проверьте свой listener и верификацию подписи без реальной генерации:
+- [Pixel-fidelity при редактировании изображений](docs/15-pixel-fidelity-при-редактировании-изображений.md): Edit-модели (gpt-image-2-edit, nano-banana-pro-, nano-banana-2-, seedream-4.5, seedream-5-pro-edit, qwen-image-3-edit, qwen-image-3-pro-edit
+- [Входящие сообщения (Inbox) — Bitrix24 и другие каналы](docs/16-входящие-сообщения-inbox-bitrix24-и-другие-каналы.md): Клиенты пишут вашему агенту из внешних каналов (Bitrix24, Telegram, кастомные интеграции) — платформа доставляет сообщения агенту и возвраща
+- [Brand Voice — профиль бренда для генераций](docs/17-brand-voice-профиль-бренда-для-генераций.md): Профиль бренда хранит тон, аудиторию, палитру, стоп-слова, фирменный голос и продукты.
+Передайте brand_id в /generate — и поля профиля подст
+- [FAQ для агентов](docs/18-faq-для-агентов.md): Q: Что если я закрою терминал во время генерации?
+A: Генерация продолжается на стороне Оператора. При возврате просто GET /generation/{id}/s
+- [Программное управление рекламой](docs/19-программное-управление-рекламой.md): Кампании Яндекс Директа, автопилот ставок, доступы к рекламным кабинетам и исследование спроса в открытую часть API не входят и предоставляю

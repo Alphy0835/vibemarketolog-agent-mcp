@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Изображения / звук / музыка · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html" class="active">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="изображения-звук-музыка">Изображения / звук / музыка</h1>
+<h2 id="изображения">Изображения</h2>
+<pre><code class="language-bash"># Z-Image (быстрая)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;type&quot;:&quot;image&quot;,&quot;model&quot;:&quot;z-image&quot;,&quot;prompt&quot;:&quot;cyberpunk warrior, neon&quot;,&quot;aspect_ratio&quot;:&quot;1:1&quot;}&#x27;
+
+# Nano Banana Pro 2K с правкой существующего изображения
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;nano-banana-pro-2k&quot;,
+    &quot;prompt&quot;: &quot;remove the watermark, brighten&quot;,
+    &quot;image_input&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }&#x27;
+
+# Nano Banana 2 Lite (Gemini 3.1 Flash Lite) — быстро и дёшево, txt2img + img2img
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;nano-banana-2-lite&quot;,
+    &quot;prompt&quot;: &quot;add a cheerful hat to the character, keep everything else&quot;,
+    &quot;image_input&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;,
+    &quot;aspect_ratio&quot;: &quot;1:1&quot;
+  }&#x27;
+# ⚠️ Lite поддерживает aspect_ratio только 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / auto
+#    (16:9, 9:16, 21:9 автоматически маппятся на ближайший). image_input до 10 шт.
+
+# SeeDream 5 Pro (ByteDance) — фотореализм до 2K, точный текст на картинке
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;seedream-5-pro&quot;,
+    &quot;prompt&quot;: &quot;рекламный баннер салона красоты, крупный текст «САЛОН КРАСОТЫ»&quot;,
+    &quot;aspect_ratio&quot;: &quot;1:1&quot;,
+    &quot;quality&quot;: &quot;high&quot;,
+    &quot;output_format&quot;: &quot;png&quot;
+  }&#x27;
+# quality: basic=1K (дешевле) / high=2K. output_format: png|jpeg.
+
+# SeeDream 5 Pro Edit — image-to-image по 1–10 референсам
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;seedream-5-pro-edit&quot;,
+    &quot;prompt&quot;: &quot;объедини товар и фон в один премиальный баннер&quot;,
+    &quot;image_input&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;, &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;],
+    &quot;quality&quot;: &quot;high&quot;
+  }&#x27;
+# image_input: 1–10 стабильных URL (POST /api/agent/upload-media).
+
+# Qwen Image 3.0 (Alibaba) — 2K по цене 1K, ровный текст на картинке
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;qwen-image-3&quot;,
+    &quot;prompt&quot;: &quot;витрина кофейни, меловая доска с надписью «КОФЕ 149 ₽», тёплый свет&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;resolution&quot;: &quot;2K&quot;,
+    &quot;output_format&quot;: &quot;png&quot;,
+    &quot;negative_prompt&quot;: &quot;водяные знаки, лишние надписи&quot;,
+    &quot;seed&quot;: 12345,
+    &quot;prompt_extend&quot;: true
+  }&#x27;
+# ⚠️ prompt ≤ 800 символов — длиннее отклоняется ДО списания.
+# resolution 1K|2K стоит одинаково → берите 2K. prompt_extend=true (по умолчанию):
+# модель сама разворачивает короткое описание. seed: 0..2147483647, один и тот же
+# сид даёт близкие кадры (серия в одном стиле). Старшая версия — qwen-image-3-pro.
+
+# Qwen Image 3.0 Edit — редактирование по 1–10 картинкам (или qwen-image-3-pro-edit)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;qwen-image-3-pro-edit&quot;,
+    &quot;prompt&quot;: &quot;замени содержимое постера на витрине, остальное не трогай&quot;,
+    &quot;image_input&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;],
+    &quot;resolution&quot;: &quot;2K&quot;
+  }&#x27;
+
+# GPT Image 2 / Grok Image — аналогично</code></pre>
+<h2 id="музыка-suno-v5-v55">Музыка (Suno V5 / V5.5)</h2>
+<p><strong>Модели:</strong> <code>suno-v5</code> (89₽), <code>suno-v5-instrumental</code> (89₽), <code>suno-v5.5</code> (99₽, улучшенное качество), <code>suno-v5.5-instrumental</code> (99₽).</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;music&quot;,
+    &quot;model&quot;: &quot;suno-v5.5&quot;,
+    &quot;prompt&quot;: &quot;energetic upbeat pop song about freedom&quot;,
+    &quot;lyrics&quot;: &quot;Verse 1: ...\nChorus: ...&quot;,
+    &quot;music_style&quot;: &quot;pop&quot;,
+    &quot;style_tags&quot;: &quot;upbeat, energetic&quot;,
+    &quot;vocal_gender&quot;: &quot;f&quot;,
+    &quot;persona_id&quot;: &quot;OPTIONAL_CUSTOM_VOICE_ID&quot;
+  }&#x27;</code></pre>
+<p><strong><code>persona_id</code></strong> — кастомный голос, созданный через <code>POST /voice/validate</code> workflow (см. раздел «Клонирование голоса»).</p>
+<h2 id="gemini-omni-видео-персонаж-голос-google-движок-veo-3">Gemini Omni — видео + персонаж + голос (Google, движок Veo 3) 🆕</h2>
+<p>Связанная экосистема: создайте кастомный <strong>голос</strong>, привяжите его к <strong>персонажу</strong>, затем подставьте персонажа в <strong>видео</strong> (<code>character_ids</code>). Голос звучит через персонажа. Русская озвучка по умолчанию.</p>
+<p><strong><code>gemini-omni-video</code></strong> (<code>type: video</code>) — text/image/video-to-video с нативным синхронным звуком. Цена по разрешению: 720p — от 149₽, 1080p — от 299₽, 4K — от 590₽.</p>
+<table><thead><tr><th>Параметр</th><th>Описание</th></tr></thead><tbody>
+<tr><td><code>prompt</code></td><td>✅ описание ролика</td></tr>
+<tr><td><code>image_urls</code></td><td>до 7 фото → image-to-video (стабильные URL, <code>POST /upload-media</code>)</td></tr>
+<tr><td><code>video_list</code></td><td><code>[{&quot;url&quot;:&quot;...&quot;,&quot;start&quot;:0,&quot;ends&quot;:8}]</code> → <strong>video-to-video</strong> (1 клип ≤100MB, ≤30с; <code>ends-start</code> ≤10с; при видео длительность определяет модель)</td></tr>
+<tr><td><code>character_ids</code></td><td>до 3 персонажей из <code>gemini-omni-character</code> (персонаж несёт свой голос)</td></tr>
+<tr><td><code>duration</code></td><td><code>4</code> / <code>6</code> / <code>8</code> / <code>10</code></td></tr>
+<tr><td><code>aspect_ratio</code></td><td><code>16:9</code> / <code>9:16</code></td></tr>
+<tr><td><code>resolution</code></td><td><code>720p</code> / <code>1080p</code> / <code>4k</code></td></tr>
+<tr><td><code>lang</code></td><td><code>ru</code> (по умолч., русская озвучка) или <code>off</code></td></tr>
+<tr><td><code>seed</code></td><td>число (опц.)</td></tr>
+</tbody></table>
+<blockquote><p>⚠️ <strong>Фильтр безопасности Google</strong> отклоняет (HTTP 400 <code>PUBLIC_ERROR_UNSAFE_GENERATION</code>) сцены риска — люди на высоте, трюки, оружие, реальные знаменитости. Это касается и текста, <strong>и загруженных image_urls/video_list/character_ids</strong>: если заблокировано с вложением — причина чаще в самом видео/фото, а не в тексте. Средства автоматически возвращаются.</p></blockquote>
+<blockquote><p>🎙️ <strong>Голос в видео — ТОЛЬКО через персонажа.</strong> Не передавайте <code>audio_ids</code> напрямую в <code>gemini-omni-video</code> — Оператор отклоняет это content-policy фильтром («flagged ... violating content policies») для любого голоса. Правильно: создайте персонажа с голосом (<code>gemini-omni-character</code> + <code>audio_ids</code>), затем передайте его <code>character_ids</code> в видео — персонаж говорит этим голосом. Без своего голоса модель озвучивает сама на русском (<code>lang:&quot;ru&quot;</code>).</p></blockquote>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;:&quot;video&quot;,&quot;model&quot;:&quot;gemini-omni-video&quot;,
+    &quot;prompt&quot;:&quot;Кот-маркетолог презентует AI-платформу, неоновая студия&quot;,
+    &quot;duration&quot;:8,&quot;aspect_ratio&quot;:&quot;16:9&quot;,&quot;resolution&quot;:&quot;1080p&quot;,&quot;lang&quot;:&quot;ru&quot;,
+    &quot;character_ids&quot;:[&quot;CHAR_ID_FROM_OMNI_CHARACTER&quot;]
+  }&#x27;</code></pre>
+<p><strong><code>gemini-omni-character</code></strong> (<code>type: image</code>, 49₽) — консистентный персонаж из 1 фото + описания. <code>audio_ids</code> (из <code>gemini-omni-audio</code>) привязывает голос к персонажу. Возвращает изображение; <code>result_object.characterId</code> (в <code>GET /generation/{id}/status</code>) → используйте в видео <code>character_ids</code>.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;type&quot;:&quot;image&quot;,&quot;model&quot;:&quot;gemini-omni-character&quot;,&quot;prompt&quot;:&quot;Дружелюбный кот-маскот, фиолетовый неон&quot;,&quot;image_urls&quot;:[&quot;https://.../photo.jpg&quot;],&quot;character_name&quot;:&quot;ВайбКот&quot;,&quot;audio_ids&quot;:[&quot;AUDIO_ID_FROM_OMNI_AUDIO&quot;]}&#x27;</code></pre>
+<p><strong><code>gemini-omni-audio</code></strong> (<code>type: voice</code>, 39₽) — кастомный голос-ассет. <code>prompt</code> = название, <code>audio_id</code> = базовый тембр (30 пресетов: achernar, puck, kore, fenrir, sulafat…). НЕ возвращает аудиофайл — только <code>result_object.audioId</code> → передайте его в <code>gemini-omni-character</code> (<code>audio_ids</code>), а персонажа уже в видео (<code>character_ids</code>).</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;type&quot;:&quot;voice&quot;,&quot;model&quot;:&quot;gemini-omni-audio&quot;,&quot;prompt&quot;:&quot;Голос бренда&quot;,&quot;audio_id&quot;:&quot;puck&quot;,&quot;voice_description&quot;:&quot;энергичный молодой мужской голос&quot;}&#x27;</code></pre>
+<p><strong>Рабочий процесс (голос → персонаж → видео):</strong> 1) создать голос (<code>gemini-omni-audio</code>) → <code>audioId</code>; 2) создать персонажа (<code>gemini-omni-character</code> + <code>audio_ids:[audioId]</code>) → <code>characterId</code> (персонаж несёт голос); 3) видео (<code>gemini-omni-video</code>) с <code>character_ids:[characterId]</code>. ⚠️ <code>audio_ids</code> напрямую в видео НЕ передавать — блокируется.</p>
+<h2 id="оживить-и-озвучить-omnihuman-15-lip-sync">Оживить и Озвучить — Omnihuman 1.5 + Lip-Sync 🆕</h2>
+<p>Два способа: <strong>оживить фото</strong> (фото говорит/поёт под аудио) и <strong>переозвучить видео</strong> (пересинхрон губ под новое аудио). Обе модели — <strong>посекундная оплата</strong>: списывается <code>ceil(длительность) × тариф</code> (минимум 3 сек). Длительность определяется сервером автоматически по загруженным файлам.</p>
+<p><strong><code>omnihuman-1-5</code></strong> (<code>type: video</code>) — фото + аудио → видео, где субъект (человек/питомец/аниме) говорит/поёт с точным лип-синком. Длина видео = длине аудио. Тариф: 720p — 32₽/сек, 1080p — 42₽/сек.</p>
+<table><thead><tr><th>Параметр</th><th>Описание</th></tr></thead><tbody>
+<tr><td><code>image_url</code></td><td>✅ портрет ≤10MB (jpeg/png/webp), любое соотношение (<code>POST /upload-media</code>)</td></tr>
+<tr><td><code>audio_url</code></td><td>✅ вокал ≤10MB, &lt;60с (рекомендуется ≤15с)</td></tr>
+<tr><td><code>prompt</code></td><td>описание манеры/мимики (опц., ≤1000)</td></tr>
+<tr><td><code>resolution</code></td><td><code>720</code> / <code>1080</code> (по умолч. <code>1080</code>)</td></tr>
+<tr><td><code>mask_url</code></td><td>маски субъектов от <code>omnihuman-1-5/human-identification</code> — для группового фото (кто именно говорит)</td></tr>
+<tr><td><code>pe_fast_mode</code></td><td><code>true</code> — быстрее за счёт качества</td></tr>
+<tr><td><code>anim_seed</code></td><td>число для воспроизводимости (<code>-1</code> = случайный)</td></tr>
+</tbody></table>
+<pre><code class="language-bash">IMG=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@portrait.jpg&quot; | jq -r .url)
+AUD=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@voice.mp3&quot; | jq -r .url)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;type\&quot;:\&quot;video\&quot;,\&quot;model\&quot;:\&quot;omnihuman-1-5\&quot;,\&quot;image_url\&quot;:\&quot;$IMG\&quot;,\&quot;audio_url\&quot;:\&quot;$AUD\&quot;,\&quot;resolution\&quot;:\&quot;1080\&quot;,\&quot;prompt\&quot;:\&quot;уверенно поёт в микрофон, естественная мимика\&quot;}&quot;</code></pre>
+<p><strong><code>omnihuman-1-5/human-identification</code></strong> (<code>type: video</code>, <strong>бесплатно</strong>) — служебная детекция субъектов на фото. Возвращает <code>result_object.subject_status</code> (<code>1</code> — чёткий герой распознан, <code>0</code> — лучше взять фото крупным планом). Используйте перед <code>omnihuman-1-5</code> как проверку пригодности фото; для групповых фото маски подставляются в <code>omnihuman-1-5.mask_url</code>.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;type\&quot;:\&quot;video\&quot;,\&quot;model\&quot;:\&quot;omnihuman-1-5/human-identification\&quot;,\&quot;image_url\&quot;:\&quot;$IMG\&quot;}&quot;
+# затем GET /generation/{id}/status → result_object.subject_status</code></pre>
+<p><strong><code>volcengine-lipsync</code></strong> (<code>type: video</code>) — готовое видео + новое аудио → пересинхрон губ. Оплата по <code>max(длина видео, длина аудио)</code>. Тариф: Lite — 10₽/сек, Basic — 14₽/сек.</p>
+<table><thead><tr><th>Параметр</th><th>Описание</th></tr></thead><tbody>
+<tr><td><code>video_url</code></td><td>✅ видео ≤500MB (mp4/mov/mkv)</td></tr>
+<tr><td><code>audio_url</code></td><td>✅ вокал ≤10MB</td></tr>
+<tr><td><code>lipsync_mode</code></td><td><code>lite</code> (быстро) / <code>basic</code> (качество, поддерживает <code>open_scenedet</code>)</td></tr>
+<tr><td><code>separate_vocal</code></td><td><code>true</code> — шумоподавление/выделение вокала</td></tr>
+<tr><td><code>open_scenedet</code></td><td>сегментация сцен и спикеров (только <code>basic</code>)</td></tr>
+<tr><td><code>align_audio</code></td><td>зацикливать видео под длинное аудио (только <code>lite</code>)</td></tr>
+<tr><td><code>align_audio_reverse</code></td><td>зацикливание «туда-обратно» (только <code>lite</code>, требует <code>align_audio</code>)</td></tr>
+<tr><td><code>templ_start_seconds</code></td><td>старт шаблонного видео, сек (только <code>lite</code>)</td></tr>
+</tbody></table>
+<pre><code class="language-bash">VID=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@clip.mp4&quot; | jq -r .url)
+AUD=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@new_voice.mp3&quot; | jq -r .url)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;type\&quot;:\&quot;video\&quot;,\&quot;model\&quot;:\&quot;volcengine-lipsync\&quot;,\&quot;video_url\&quot;:\&quot;$VID\&quot;,\&quot;audio_url\&quot;:\&quot;$AUD\&quot;,\&quot;lipsync_mode\&quot;:\&quot;basic\&quot;,\&quot;open_scenedet\&quot;:true}&quot;</code></pre>
+<blockquote><p>💡 <strong>Посекундная оплата:</strong> перед запуском оцените стоимость — длительность × тариф. Например, lip-sync Basic для 3-минутного ролика (180с) ≈ 2520₽. Точная цена возвращается в ответе <code>generate</code> (поле <code>cost</code>).</p></blockquote>
+<h2 id="голос-elevenlabs-4-модели-google-gemini-tts-2-модели">Голос (ElevenLabs — 4 модели + Google Gemini TTS — 2 модели)</h2>
+<p><strong>Модели ElevenLabs:</strong></p>
+<ul>
+<li><code>el-tts-turbo</code> (<strong>посимвольно: 6₽ за каждую начатую 1000 знаков</strong>; например 300 знаков = 6₽, 2500 знаков = 18₽) — быстрый TTS, 97 голосов. Одиночный запрос — до 5000 знаков; больше — см. «Длинная озвучка» ниже</li>
+<li><code>el-tts-multilingual-v2</code> (39₽) — высокое качество, 29 языков, доп. параметры (similarity_boost, style, previous_text, next_text); лимит 5000 знаков</li>
+<li><code>el-dialogue-v3</code> (49₽) — мультиспикер диалог с эмоциональными ремарками</li>
+<li><code>el-sound-fx-v2</code> (19₽) — звуковые эффекты из текстового описания</li>
+</ul>
+<p><strong>Модели Google Gemini TTS</strong> (одиночная озвучка + диалоги, 30 фирменных голосов, эмоции тегами в тексте — см. раздел «Gemini TTS» ниже):</p>
+<ul>
+<li><code>gemini-flash-tts</code> (Gemini 3.1 Flash TTS — <strong>посимвольно: 13₽ за каждую начатую 1000 знаков</strong>) — быстрая озвучка с живыми интонациями. До 5000 знаков за запрос; больше — авто «длинная озвучка»</li>
+<li><code>gemini-pro-tts</code> (Gemini 2.5 Pro TTS — <strong>посимвольно: 18₽ за каждую начатую 1000 знаков</strong>) — студийное качество. Те же параметры и голоса, что у Flash</li>
+</ul>
+<blockquote><p>⚠️ <strong>ВАЖНО про выбор голоса.</strong> Чтобы голос отличался от стандартного, <strong>в КАЖДОМ запросе</strong> передавайте <code>voice_id</code>. Если его не передать — всегда звучит голос по умолчанию <strong>Rachel (женский)</strong>. Поэтому, если нужен мужской/другой голос, его обязательно надо указать явно.</p></blockquote>
+<p><strong>Как выбрать голос (рабочий процесс):</strong></p>
+<ol>
+<li>Получите каталог: <code>GET /api/agent/voices</code> (можно с фильтром <code>?gender=male</code>).</li>
+<li>Возьмите поле <strong><code>id</code></strong> нужного голоса (это либо имя вроде <code>Roger</code>/<code>Brian</code>, либо ID вроде <code>EkK5I93UQWFDigLMpZcX</code>).</li>
+<li>Передайте это значение в <strong><code>voice_id</code></strong> при генерации. Принимается и алиас <code>voice</code> — это одно и то же.</li>
+</ol>
+<p><strong>TTS (single speaker):</strong></p>
+<pre><code class="language-bash"># Сначала подобрать мужской голос:
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; &quot;https://lk.vibemarketolog.ru/api/agent/voices?gender=male&quot; | jq &#x27;.voices[].id&#x27;
+
+# Затем озвучить им (voice_id = id из каталога):
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-tts-turbo&quot;,
+    &quot;prompt&quot;: &quot;Привет, мир! Это тестовая озвучка мужским голосом.&quot;,
+    &quot;voice_id&quot;: &quot;Roger&quot;,
+    &quot;language_code&quot;: &quot;ru&quot;
+  }&#x27;</code></pre>
+<p><strong>voice_id</strong> — значение поля <code>id</code> из <code>GET /api/agent/voices</code>: имя голоса (<code>Roger</code>, <code>Brian</code>, <code>Bella</code>) или ID (<code>EkK5I93UQWFDigLMpZcX</code>). Без него используется дефолт <code>Rachel</code>. Алиас: <code>voice</code>.</p>
+<p><strong>Длинная озвучка (prompt &gt; 5000 знаков, только <code>el-tts-turbo</code>):</strong></p>
+<p>Текст от 5001 до 200 000 знаков не отклоняется, а автоматически обрабатывается как «длинная озвучка»: нарезка на куски ~4800 знаков по границам предложений → последовательная озвучка через очередь (с контекстом соседних кусков для плавной интонации) → склейка в один mp3. Цена та же посимвольная (6₽/1000 от полного текста), списывается при старте, при ошибке возвращается автоматически.</p>
+<p><code>/generate</code> в этом случае возвращает НЕ <code>generation_id</code>, а проект озвучки:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;processing&quot;,
+  &quot;long_voiceover&quot;: true,
+  &quot;voiceover_id&quot;: 12,
+  &quot;chars&quot;: 14920,
+  &quot;chunks&quot;: 4,
+  &quot;cost&quot;: 90,
+  &quot;status_url&quot;: &quot;https://lk.vibemarketolog.ru/api/agent/voiceover/long/12&quot;,
+  &quot;hint&quot;: &quot;Poll status_url every 20-30 seconds...&quot;
+}</code></pre>
+<p>Прогресс и результат — <code>GET /api/agent/voiceover/long/{id}</code> (скоуп <code>read</code>):</p>
+<pre><code class="language-bash">curl -s -H &quot;Authorization: Bearer $TOKEN&quot; https://lk.vibemarketolog.ru/api/agent/voiceover/long/12
+# processing: {&quot;status&quot;:&quot;processing&quot;,&quot;stage&quot;:&quot;processing&quot;,&quot;chunks_done&quot;:2,&quot;chunks_total&quot;:4,...}
+# готово:     {&quot;status&quot;:&quot;complete&quot;,&quot;generation_id&quot;:24001,&quot;display_url&quot;:&quot;https://...&quot;,&quot;duration&quot;:812,...}
+# ошибка:     {&quot;status&quot;:&quot;error&quot;,&quot;error_message&quot;:&quot;...&quot;,&quot;refunded&quot;:true}</code></pre>
+<p>Ориентир по времени: ~30–60 секунд на кусок (4 куска ≈ 2–4 минуты). Поллинг каждые 20–30 секунд. <code>idempotency_key</code> поддерживается так же, как в обычном <code>generate</code>. <code>callback_url</code> для длинной озвучки пока не поддерживается — используйте поллинг <code>status_url</code>.</p>
+<p><strong>Multilingual TTS (расширенные настройки):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-tts-multilingual-v2&quot;,
+    &quot;prompt&quot;: &quot;Привет! Это качественная озвучка.&quot;,
+    &quot;voice_id&quot;: &quot;Bella&quot;,
+    &quot;stability&quot;: 0.5,
+    &quot;similarity_boost&quot;: 0.75,
+    &quot;style&quot;: 0.3,
+    &quot;speed&quot;: 1.0,
+    &quot;previous_text&quot;: &quot;Текст перед этим абзацем для плавности&quot;,
+    &quot;next_text&quot;: &quot;Текст после для плавности&quot;
+  }&#x27;</code></pre>
+<p><strong>Диалог (мультиспикер):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-dialogue-v3&quot;,
+    &quot;prompt&quot;: &quot;placeholder&quot;,
+    &quot;dialogue&quot;: [
+      {&quot;voice_id&quot;: &quot;JBFqnCBsd6RMkjVDRZzb&quot;, &quot;text&quot;: &quot;Привет! Как дела?&quot;},
+      {&quot;voice_id&quot;: &quot;Xb7hH8MSUJpSbSDYk0k2&quot;, &quot;text&quot;: &quot;Отлично! А у тебя?&quot;},
+      {&quot;voice_id&quot;: &quot;JBFqnCBsd6RMkjVDRZzb&quot;, &quot;text&quot;: &quot;[whispers] У меня секрет...&quot;}
+    ],
+    &quot;stability&quot;: 0.5,
+    &quot;language_code&quot;: &quot;ru&quot;
+  }&#x27;</code></pre>
+<p>Популярные пары: George (<code>JBFqnCBsd6RMkjVDRZzb</code>) ♂ + Alice (<code>Xb7hH8MSUJpSbSDYk0k2</code>) ♀, Rachel ♀ + Brian ♂. Stage directions: <code>[whispers]</code>, <code>[laughs]</code>, <code>[яростно]</code>.</p>
+<p><strong>Звуковые эффекты:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-sound-fx-v2&quot;,
+    &quot;prompt&quot;: &quot;thunder and heavy rain in a forest&quot;,
+    &quot;duration_seconds&quot;: 8,
+    &quot;prompt_influence&quot;: 0.7
+  }&#x27;</code></pre>
+<h2 id="gemini-tts-google-озвучка-и-диалоги">Gemini TTS (Google — озвучка и диалоги)</h2>
+<p><code>gemini-flash-tts</code> (13₽/1000 знаков) и <code>gemini-pro-tts</code> (18₽/1000 знаков) — синтез речи Google с 30 фирменными голосами, живыми интонациями и <strong>эмоциями прямо в тексте</strong>. Обе модели умеют одиночную озвучку (1 голос) и диалог (1–2 голоса). Тариф посимвольный — как у <code>el-tts-turbo</code>, но 13/18₽ за начатую 1000 знаков. Лимит 5000 знаков за запрос; больше — авто «длинная озвучка» (см. ниже, <code>voiceover_id</code>+<code>status_url</code>).</p>
+<p><strong>30 голосов:</strong> Zephyr, Puck, Charon, Kore, Fenrir, Leda, Orus, Aoede, Callirrhoe, Autonoe, Enceladus, Iapetus, Umbriel, Algieba, Despina, Erinome, Algenib, Rasalgethi, Laomedeia, Achernar, Alnilam, Schedar, Gacrux, Pulcherrima, Achird, Zubenelgenubi, Vindemiatrix, Sadachbia, Sadaltager, Sulafat. По умолчанию — <code>Zephyr</code>.</p>
+<p><strong>Параметры</strong> (все опциональны, кроме <code>prompt</code>):</p>
+<ul>
+<li><code>voice_name</code> — один из 30 голосов (одиночная озвучка).</li>
+<li><code>style</code> — стиль подачи, только <code>Deadpan</code> | <code>Whisper</code> | <code>Newscaster</code>.</li>
+<li><code>temperature</code> — 0.0–2.0, «живость» интонаций.</li>
+<li><code>scene</code> — атмосфера сцены (до 1000 знаков), <code>sample_context</code> — тон/контекст (до 1000 знаков).</li>
+<li>Эмоции — <strong>inline-теги в самом тексте</strong>: <code>[радостно] Привет! [шёпотом] секрет</code>.</li>
+<li>Диалог — массивы <code>speakers[]</code> (до 2 спикеров) и <code>dialogue_turns[]</code>.</li>
+</ul>
+<p><strong>Одиночная озвучка:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;gemini-flash-tts&quot;,
+    &quot;prompt&quot;: &quot;[радостно] Привет! [шёпотом] А теперь маленький секрет.&quot;,
+    &quot;voice_name&quot;: &quot;Zephyr&quot;,
+    &quot;style&quot;: &quot;Deadpan&quot;,
+    &quot;temperature&quot;: 1
+  }&#x27;</code></pre>
+<p><strong>Диалог (1–2 голоса):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;gemini-pro-tts&quot;,
+    &quot;prompt&quot;: &quot;placeholder&quot;,
+    &quot;speakers&quot;: [
+      {&quot;speaker_id&quot;: &quot;Speaker 1&quot;, &quot;voice_name&quot;: &quot;Puck&quot;, &quot;style&quot;: &quot;Newscaster&quot;},
+      {&quot;speaker_id&quot;: &quot;Speaker 2&quot;, &quot;voice_name&quot;: &quot;Kore&quot;, &quot;style&quot;: &quot;Deadpan&quot;}
+    ],
+    &quot;dialogue_turns&quot;: [
+      {&quot;speaker_id&quot;: &quot;Speaker 1&quot;, &quot;text&quot;: &quot;[воодушевлённо] Привет! Как продвигается запуск?&quot;},
+      {&quot;speaker_id&quot;: &quot;Speaker 2&quot;, &quot;text&quot;: &quot;[спокойно] Отлично, уже почти всё готово.&quot;}
+    ]
+  }&#x27;</code></pre>
+<blockquote><p>Длинная озвучка (<code>prompt</code> &gt; 5000 знаков) работает и для <code>gemini-flash-tts</code>/<code>gemini-pro-tts</code> — тот же посимвольный тариф (13/18₽/1000 от полного текста), тот же ответ <code>voiceover_id</code>+<code>status_url</code> (см. «Длинная озвучка» выше). Точная смета — через <code>POST /generate/estimate</code> и <code>GET /prices</code>.</p></blockquote>
+<h2 id="каталог-голосов">Каталог голосов</h2>
+<pre><code class="language-bash"># Все голоса (97 шт)
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices&quot;
+
+# Фильтры
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?gender=female&amp;category=professional&quot;
+
+# Только голоса с готовым превью (можно прослушать без генерации)
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?has_preview=1&quot;
+
+# Поиск
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?search=calm&quot;</code></pre>
+<p>Категории: <code>neutral</code>, <code>character</code>, <code>professional</code>, <code>meditation</code>, <code>announcer</code>.</p>
+<p><strong>Превью (бесплатно, без генерации):</strong></p>
+<ul>
+<li><strong><code>preview_url</code></strong> — готовый EN-сэмпл (характер голоса).</li>
+<li><strong><code>preview_ru_url</code></strong> — реальный <strong>русский</strong> сэмпл на <code>el-tts-multilingual-v2</code> (так голос звучит на русском).</li>
+<li>Фильтр <code>?has_preview=1</code> — только голоса с превью.</li>
+</ul>
+<h2 id="голоса-на-русском-верифицировано-замеры-f0">⚠️ Голоса на русском — ВЕРИФИЦИРОВАНО (замеры F0)</h2>
+<p>Поле <code>gender</code> размечено по <strong>английскому</strong> звучанию и на русском часть голосов <strong>меняет пол</strong>. Мы замерили основную частоту (F0) на русском (<code>el-tts-multilingual-v2</code>) и добавили в <code>/voices</code> поля <strong><code>gender_ru</code></strong>, <strong><code>f0_ru_hz</code></strong>, <strong><code>verified_ru</code></strong>. На русском доверяй именно <code>gender_ru</code>.</p>
+<p>Примеры расхождений (EN-метка → реальный русский): <strong>Aria</strong> female→<strong>муж</strong> (128 Гц), <strong>Charlotte</strong> female→<strong>муж</strong> (145 Гц), <strong>River</strong> male→<strong>жен</strong> (175 Гц).</p>
+<p><strong>Готовые проверенные списки</strong> (поле <code>recommended_ru</code> в ответе <code>/voices</code>):</p>
+<ul>
+<li>🔵 <strong>Гарантированно мужской на ru:</strong> <code>Brian</code>, <code>Callum</code>, <code>Will</code>, <code>Charlie</code>, <code>George</code>, <code>Liam</code>, <code>Daniel</code>, <code>Chris</code>.</li>
+<li>🔴 <strong>Гарантированно женский на ru:</strong> <code>Jessica</code>, <code>Rachel</code>, <code>Alice</code>, <code>Sarah</code>, <code>Lily</code>, <code>Laura</code>, <code>Matilda</code>.</li>
+<li>⛔ <strong>Избегать на ru (пол расходится/неоднозначен):</strong> <code>Aria</code>, <code>Charlotte</code>, <code>River</code>, <code>Eric</code>.</li>
+</ul>
+<p><strong>Правила для русского:</strong></p>
+<ul>
+<li>Модель — <strong><code>el-tts-multilingual-v2</code></strong> (НЕ <code>turbo</code>: на русском занижает тембр).</li>
+<li>Параметры тембра: <code>similarity_boost</code> 0.85, <code>stability</code> 0.5, <code>style</code> 0, <code>speed</code> 1.0.</li>
+<li>Фильтр по верифицированному полу: <code>GET /api/agent/voices?language=ru&amp;gender=female</code> (вернёт только проверенные на ru голоса нужного пола).</li>
+</ul>
+<pre><code class="language-bash"># Проверенные мужские голоса на русском:
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?language=ru&amp;gender=male&quot; | jq &#x27;.voices[] | {id, gender_ru, f0_ru_hz, preview_ru_url}&#x27;
+
+# Озвучить гарантированно мужским голосом на русском:
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;type&quot;:&quot;voice&quot;,&quot;model&quot;:&quot;el-tts-multilingual-v2&quot;,&quot;prompt&quot;:&quot;Текст на русском.&quot;,&quot;voice_id&quot;:&quot;Brian&quot;,&quot;similarity_boost&quot;:0.85,&quot;stability&quot;:0.5,&quot;style&quot;:0,&quot;language_code&quot;:&quot;ru&quot;}&#x27;</code></pre>
+<h2 id="клонирование-голоса-suno-voice-50">Клонирование голоса (Suno Voice — 50₽)</h2>
+<p>Создание кастомного голоса для использования в музыке. Голоса имеют ограниченный срок действия.</p>
+<p><strong>Workflow (5 шагов):</strong></p>
+<pre><code>1. POST /voice/validate    → task_id     (50₽ — списание)
+2. GET  /voice/validate-info?task_id=... → validate_info (фраза для чтения)
+3. Записать фразу → загрузить через POST /upload-media
+4. POST /voice/generate    → task_id     (бесплатно)
+5. GET  /voice/status?task_id=...        → voice_id (бесплатно)
+6. Использовать voice_id как persona_id в POST /generate (type=music)</code></pre>
+<p><strong>Шаг 1: Загрузка аудио-образца</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/voice/validate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;voice_url&quot;: &quot;https://example.com/my-voice-sample.mp3&quot;,
+    &quot;vocal_start_s&quot;: 0,
+    &quot;vocal_end_s&quot;: 15,
+    &quot;language&quot;: &quot;ru&quot;
+  }&#x27;
+# → {&quot;status&quot;:&quot;ok&quot;,&quot;task_id&quot;:&quot;abc123&quot;,&quot;cost&quot;:50}</code></pre>
+<p><strong>Шаг 2: Получение верификационной фразы (polling)</strong></p>
+<pre><code class="language-bash">curl -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voice/validate-info?task_id=abc123&quot;
+# → {&quot;validate_info&quot;:&quot;Произнесите: ...&quot;,&quot;task_status&quot;:&quot;success&quot;}</code></pre>
+<p><strong>Шаг 3-4: Запись и отправка</strong></p>
+<pre><code class="language-bash"># Загрузить запись
+curl -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@recorded-phrase.mp3&quot;
+# → {&quot;url&quot;:&quot;https://lk.../uploads/agent/...mp3&quot;}
+
+# Отправить на создание голоса
+curl -X POST https://lk.vibemarketolog.ru/api/agent/voice/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;task_id&quot;:&quot;abc123&quot;,&quot;verify_url&quot;:&quot;https://lk.../uploads/agent/...mp3&quot;}&#x27;</code></pre>
+<p><strong>Шаг 5: Получение voice_id</strong></p>
+<pre><code class="language-bash">curl -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voice/status?task_id=def456&quot;
+# → {&quot;voice_id&quot;:&quot;persona_xyz&quot;,&quot;task_status&quot;:&quot;complete&quot;}</code></pre>
+<p><strong>Использование в музыке:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;type&quot;:&quot;music&quot;,&quot;model&quot;:&quot;suno-v5.5&quot;,&quot;prompt&quot;:&quot;...&quot;,&quot;persona_id&quot;:&quot;persona_xyz&quot;}&#x27;</code></pre>
+<p><strong>Если голос истёк:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/voice/regenerate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;task_id&quot;:&quot;abc123&quot;}&#x27;
+# Затем повторить шаги 2-5</code></pre>
+<hr></main>
+</div>
+</body>
+</html>

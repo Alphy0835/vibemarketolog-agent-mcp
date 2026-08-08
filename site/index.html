@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent API · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="agent-api---вайб-маркетолог">Agent API - Вайб-Маркетолог</h1>
+<p>Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.</p>
+<h1 id="agent-api-vibemarketolog">Agent API — VibeMarketolog</h1>
+<blockquote><p>Полный справочник API для AI-агентов: генерация контента (видео / изображения / звук / музыка / текст), клонирование голоса, каталог 97 голосов.</p>
+<p>Версия: 2026-07-16. База: <code>https://lk.vibemarketolog.ru/api/agent</code>.</p>
+<p>Обновления: (0.000) <strong>Qwen Image 3.0 (2026-08-06):</strong> четыре новые модели изображений Alibaba — <code>qwen-image-3</code> (7 ₽) и <code>qwen-image-3-edit</code> (7 ₽), старшие <code>qwen-image-3-pro</code> (14 ₽) и <code>qwen-image-3-pro-edit</code> (14 ₽). <strong>Разрешение 2K стоит столько же, сколько 1K</strong> — берите 2K. Сильны в ровном тексте на картинке (вывески, ценники, упаковка). Параметры: <code>resolution</code> (1K|2K), <code>output_format</code> (png|jpeg), <code>negative_prompt</code> (до 5000), <code>seed</code> (0..2147483647), <code>prompt_extend</code>. ⚠️ <code>prompt</code> ≤ <strong>800 символов</strong> — длиннее отклоняется до списания. Режим редактирования принимает 1–10 картинок в <code>image_input</code>. См. <a href="#%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F">примеры</a>. (0.00) <strong>PixVerse V6 (2026-08-03):</strong> новая видеомодель <code>pixverse-v6</code> — <strong>самый дешёвый посекундный тариф каталога, от 4 ₽/сек</strong>, звук в комплекте, 3–15 с, до 1080p. Пять режимов через <code>pv_mode</code>: <code>text</code> (по описанию), <code>image</code> (оживление одного фото), <code>transition</code> (переход между <code>first_frame_image_url</code> и <code>last_frame_image_url</code>), <code>reference</code> (сцена по 1–7 фото с именами <code>@Image1</code>…<code>@Image7</code>) и <code>extend</code> (продление своего готового ролика по <code>video_url</code> или <code>parent_task_id</code>). Тариф — пара «разрешение + звук»: 360p 4/6 ₽/сек, 1080p 15/19 ₽/сек. См. <a href="#pixverse-v6--%D0%BF%D1%8F%D1%82%D1%8C-%D1%80%D0%B5%D0%B6%D0%B8%D0%BC%D0%BE%D0%B2-%D0%B8-%D1%81%D0%B0%D0%BC%D1%8B%D0%B9-%D0%B4%D0%B5%D1%88%D1%91%D0%B2%D1%8B%D0%B9-%D1%82%D0%B0%D1%80%D0%B8%D1%84-%D0%BA%D0%B0%D1%82%D0%B0%D0%BB%D0%BE%D0%B3%D0%B0">раздел «PixVerse V6»</a>. (0.0) <strong>MiniMax H3 (2026-08-02):</strong> новая видеомодель <code>minimax-h3</code> (Hailuo 03) — 2K со встроенным стереозвуком, 4–15 с, <strong>37 ₽/сек</strong>. Три режима в одной модели через <code>h3_mode</code>: <code>text</code> (по описанию), <code>image</code> (опорные кадры) и <code>reference</code> (мультимодальные референсы: до 9 изображений + до 3 видео + до 3 аудио одним запросом). ⚠️ Провайдер тарифицирует <strong>длительность входного видео</strong> наравне с результатом, а изображения сверх пятых — по 11 ₽; видео-референс принимается ТОЛЬКО загруженный через <code>POST /upload-media</code> (длительность чужой ссылки измерить нельзя, такой запрос отклоняется до списания). См. <a href="#minimax-h3-hailuo-03--2k-%D1%81%D0%BE-%D0%B2%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BD%D0%BD%D1%8B%D0%BC-%D0%B7%D0%B2%D1%83%D0%BA%D0%BE%D0%BC">раздел «MiniMax H3»</a>. (0.1) <strong>Gemini TTS (2026-07-19):</strong> две новые голосовые модели Google — <code>gemini-flash-tts</code> (Gemini 3.1 Flash TTS, ПОСИМВОЛЬНО 13₽/1000 знаков) и <code>gemini-pro-tts</code> (Gemini 2.5 Pro TTS, 18₽/1000 знаков): одиночная озвучка И диалоги (1–2 голоса), 30 фирменных голосов Google, эмоции inline-тегами <code>[радостно]…[шёпотом]</code>, стили Deadpan/Whisper/Newscaster, <code>temperature</code>; лимит 5000 знаков → больше авто «длинная озвучка» (см. <a href="#gemini-tts-google--%D0%BE%D0%B7%D0%B2%D1%83%D1%87%D0%BA%D0%B0-%D0%B8-%D0%B4%D0%B8%D0%B0%D0%BB%D0%BE%D0%B3%D0%B8">раздел «Gemini TTS»</a>). (0) <strong>Озвучка (2026-07-16):</strong> <code>el-tts-turbo</code> теперь тарифицируется ПОСИМВОЛЬНО — 6₽ за каждую начатую 1000 знаков (флет 29₽ отменён); одиночный запрос — до 5000 знаков; <strong>длинная озвучка</strong>: <code>prompt</code> от 5001 до 200 000 знаков автоматически нарезается на куски ~4800, озвучивается и склеивается в один mp3 — <code>/generate</code> вернёт <code>voiceover_id</code> + <code>status_url</code> (<code>GET /voiceover/long/{id}</code>) вместо <code>generation_id</code>. (1) <strong>Новые модели:</strong> <code>seedance-2-mini</code> (бюджетный Seedance, посекундно, все функции) и <code>nano-banana-2-lite</code> (Gemini 3.1 Flash Lite Image — txt2img + img2img по референсу). (2) <strong>Grok Imagine 1.5</strong> — теперь ОБА <code>grok-ttv</code> и <code>grok-itv</code> на движке <code>grok-imagine-video-1-5-preview</code>: duration 1–15 сек, без <code>mode</code> (контент-фильтр включён). (3) «Оживить и Озвучить»: <code>omnihuman-1-5</code>, <code>volcengine-lipsync</code>, <code>omnihuman-1-5/human-identification</code> — посекундная оплата. (4) <strong>SeeDream 5 Pro</strong> (2026-07-14): <code>seedream-5-pro</code> (text-to-image) и <code>seedream-5-pro-edit</code> (image-to-image, до 10 референсов) — фотореализм до 2K, точный текст на изображении; параметры <code>quality</code> (basic=1K / high=2K) и <code>output_format</code> (png/jpeg).</p></blockquote><p class="badge">Сгенерировано из https://lk.vibemarketolog.ru/docs/agent-api, снимок 2026-08-08</p><h2>Разделы</h2><ul><li><a href="аутентификация.html">Аутентификация</a></li><li><a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a></li><li><a href="лимиты-и-скоупы.html">Лимиты и скоупы</a></li><li><a href="endpoint-reference.html">Endpoint reference</a></li><li><a href="генерация-общая-модель.html">Генерация: общая модель</a></li><li><a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a></li><li><a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a></li><li><a href="изображения-звук-музыка.html">Изображения / звук / музыка</a></li><li><a href="upload-media.html">Upload media</a></li><li><a href="webhook-callback.html">Webhook callback</a></li><li><a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a></li><li><a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a></li><li><a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a></li><li><a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a></li><li><a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a></li><li><a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a></li><li><a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a></li><li><a href="faq-для-агентов.html">FAQ для агентов</a></li><li><a href="программное-управление-рекламой.html">Программное управление рекламой</a></li></ul></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генерация: общая модель · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html" class="active">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="генерация-общая-модель">Генерация: общая модель</h1>
+<h2 id="post-generate">POST /generate</h2>
+<p>Универсальная точка входа: одинаковый формат для всех типов (image/text/video/voice/music).</p>
+<blockquote><p>⚠️ <strong><code>type: &quot;text&quot;</code> работает иначе остальных: он синхронный и тарифицируется по фактическим токенам.</strong> Ответ приходит в том же запросе (никакого поллинга), а деньги списываются не фикс-ценой, а по реальному расходу — см. раздел <a href="#%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8-typetext">«Текстовые модели»</a>. Все остальные типы — асинхронные, с <code>generation_id</code> и опросом статуса.</p></blockquote>
+<p><strong>Базовые поля:</strong></p>
+<table><thead><tr><th>Поле</th><th>Тип</th><th>Обяз.</th><th>Описание</th></tr></thead><tbody>
+<tr><td><code>type</code></td><td>string</td><td>да</td><td><code>image</code> | <code>text</code> | <code>video</code> | <code>voice</code> | <code>music</code></td></tr>
+<tr><td><code>model</code></td><td>string</td><td>да</td><td>Конкретная модель (см. <code>GET /capabilities</code>)</td></tr>
+<tr><td><code>prompt</code></td><td>string</td><td>да</td><td>Описание (до 20000 символов)</td></tr>
+<tr><td><code>callback_url</code></td><td>string</td><td>нет</td><td>URL для webhook-доставки результата (см. ниже)</td></tr>
+</tbody></table>
+<p>Остальные параметры — модель-специфичные (см. далее).</p>
+<h2 id="ответ">Ответ</h2>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;processing&quot;,
+  &quot;generation_id&quot;: 5811,
+  &quot;task_id&quot;: &quot;task_xxx&quot;,
+  &quot;cost&quot;: 196,
+  &quot;balance_after&quot;: 4504.0
+}</code></pre>
+<p><code>generation_id</code> сохраните — по нему опрашиваете статус.</p>
+<h2 id="get-generationidstatus">GET /generation/{id}/status</h2>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;complete&quot;,           // pending | processing | complete | error
+  &quot;generation_id&quot;: 5811,
+  &quot;task_id&quot;: &quot;task_xxx&quot;,
+  &quot;model&quot;: &quot;grok-itv-10&quot;,
+  &quot;type&quot;: &quot;video&quot;,
+  &quot;result_url&quot;: &quot;https://...&quot;,    // временный URL провайдера — ПРОТУХАЕТ
+  &quot;result_urls&quot;: [&quot;https://...&quot;, &quot;...&quot;],
+  &quot;display_url&quot;: &quot;https://lk.vibemarketolog.ru/files/generation/5811?expires=…&amp;signature=…&quot;, // подписанная, без логина, 7 дней
+  &quot;file_url&quot;: &quot;https://lk.vibemarketolog.ru/newuser/file/5811&quot;,    // та же генерация в ЛК (нужен вход)
+  &quot;thumbnail&quot;: &quot;https://...&quot;,
+  &quot;title&quot;: null,
+  &quot;duration&quot;: &quot;10s&quot;,
+  &quot;cost&quot;: 196.0,
+  &quot;error_message&quot;: null,
+  &quot;refunded&quot;: false,
+  &quot;created_at&quot;: &quot;2026-05-11T01:50:34+00:00&quot;,
+  &quot;updated_at&quot;: &quot;2026-05-11T01:54:12+00:00&quot;
+}</code></pre>
+<p>При ошибке <code>error_message</code> содержит человекочитаемую причину; <code>refunded=true</code> означает что деньги уже вернулись на баланс.</p>
+<p>Пользователю показывайте <code>display_url</code> — подписанную ссылку, работающую без логина 7 дней (nullable: <code>null</code>, пока файл не сохранён локально; при новом опросе статуса выдаётся свежая). <code>file_url</code> — файл в ЛК под сессией, хранится бессрочно. <code>result_url</code> — временный URL провайдера, протухает; использовать не рекомендуется.</p>
+<hr></main>
+</div>
+</body>
+</html>

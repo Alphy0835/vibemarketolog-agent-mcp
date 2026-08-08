@@ -1,0 +1,2660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agent API - Вайб-Маркетолог</title>
+    <meta name="description" content="Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.">
+    <meta property="og:title" content="Agent API - Вайб-Маркетолог">
+    <meta property="og:description" content="Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://lk.vibemarketolog.ru/docs/agent-api">
+    <meta property="og:site_name" content="Вайб-Маркетолог">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:image" content="https://lk.vibemarketolog.ru/images/logo-vibemarketolog.webp">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Agent API - Вайб-Маркетолог">
+    <meta name="twitter:description" content="Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.">
+    <meta name="robots" content="index, follow, max-snippet:-1">
+    <link rel="canonical" href="https://lk.vibemarketolog.ru/docs/agent-api">
+    <link rel="icon" type="image/png" href="/images/vlogo-icon.png">
+    <link rel="apple-touch-icon" href="/images/vlogo-icon.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "Agent API - Вайб-Маркетолог",
+        "description": "Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.",
+        "inLanguage": "ru",
+        "dateModified": "2026-08-05",
+        "author": {"@type": "Organization", "name": "Вайб-Маркетолог", "url": "https://lk.vibemarketolog.ru"},
+        "publisher": {"@type": "Organization", "name": "Вайб-Маркетолог", "logo": {"@type": "ImageObject", "url": "https://lk.vibemarketolog.ru/images/logo-vibemarketolog.webp"}}
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Вайб-Маркетолог", "item": "https://lk.vibemarketolog.ru/"},
+            {"@type": "ListItem", "position": 2, "name": "Документация Agent API", "item": "https://lk.vibemarketolog.ru/docs/agent-api"},
+            {"@type": "ListItem", "position": 3, "name": "Agent API - Вайб-Маркетолог", "item": "https://lk.vibemarketolog.ru/docs/agent-api"}
+        ]
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <style>
+        :root{
+            --bg:#0b0b14; --bg2:#11111e; --panel:rgba(255,255,255,.04); --panel-br:rgba(255,255,255,.08);
+            --txt:#e7e7f0; --muted:#9a9ab0; --g1:#8B5CF6; --g2:#3B82F6; --code:#1a1a2b;
+        }
+        *{box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body{
+            margin:0; background:var(--bg); color:var(--txt);
+            font-family:'Golos Text',system-ui,sans-serif; font-size:16px; line-height:1.7;
+            -webkit-font-smoothing:antialiased;
+        }
+        body::before{
+            content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+            background:
+                radial-gradient(60vw 60vw at 80% -10%, rgba(139,92,246,.18), transparent 60%),
+                radial-gradient(50vw 50vw at -10% 110%, rgba(59,130,246,.16), transparent 60%),
+                linear-gradient(180deg,var(--bg),var(--bg2));
+        }
+        a{color:#a99bff; text-decoration:none} a:hover{text-decoration:underline}
+
+        /* Header */
+        header.top{
+            position:sticky; top:0; z-index:30; backdrop-filter:blur(14px);
+            background:rgba(11,11,20,.72); border-bottom:1px solid var(--panel-br);
+        }
+        .top-in{max-width:1180px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:16px}
+        .brand{display:flex; align-items:center; gap:10px; font-family:'Onest',sans-serif; font-weight:800; font-size:18px}
+        .dot{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 6px 18px rgba(139,92,246,.45)}
+        .grad{background:linear-gradient(135deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+        .top-spacer{flex:1}
+        .top a.btn{
+            font-family:'Onest',sans-serif;font-weight:600;font-size:14px;padding:8px 14px;border-radius:10px;
+            border:1px solid var(--panel-br);background:var(--panel);color:var(--txt)
+        }
+        .top a.btn.primary{border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff}
+
+        /* Layout */
+        .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px;display:grid;grid-template-columns:248px 1fr;gap:40px}
+        nav.toc{position:sticky;top:78px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+            font-size:14px;padding-right:8px}
+        nav.toc .toc-title{font-family:'Onest',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+        nav.toc a{display:block;color:var(--muted);padding:5px 10px;border-radius:8px;border-left:2px solid transparent;line-height:1.4}
+        nav.toc a:hover{color:var(--txt);text-decoration:none;background:var(--panel)}
+        nav.toc a.h3{padding-left:22px;font-size:13px}
+        nav.toc a.active{color:#fff;border-left-color:var(--g1);background:rgba(139,92,246,.12)}
+
+        /* Content */
+        main.doc{min-width:0}
+        .hero{margin-bottom:28px}
+        .hero h1{font-family:'Onest',sans-serif;font-weight:800;font-size:40px;line-height:1.1;margin:0 0 10px}
+        .hero p{color:var(--muted);font-size:17px;margin:0}
+        .badge{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:6px 12px;border-radius:999px;
+            background:var(--panel);border:1px solid var(--panel-br);font-size:13px;color:var(--muted)}
+        .badge .pulse{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:p 2s infinite}
+        @keyframes p{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+
+        .doc h2{font-family:'Onest',sans-serif;font-weight:700;font-size:28px;margin:48px 0 16px;padding-top:8px;
+            scroll-margin-top:90px}
+        .doc h3{font-family:'Onest',sans-serif;font-weight:700;font-size:20px;margin:32px 0 12px;scroll-margin-top:90px;color:#d7d4ff}
+        .doc h2 + p,.doc h3 + p{margin-top:0}
+        .doc p{margin:14px 0}
+        .doc ul,.doc ol{padding-left:22px;margin:14px 0}
+        .doc li{margin:6px 0}
+        .doc hr{border:0;border-top:1px solid var(--panel-br);margin:40px 0}
+        .doc strong{color:#fff;font-weight:600}
+
+        /* inline code */
+        .doc :not(pre) > code{
+            font-family:'JetBrains Mono',monospace;font-size:.86em;background:rgba(139,92,246,.14);
+            color:#cfc6ff;padding:2px 7px;border-radius:6px;border:1px solid rgba(139,92,246,.18)
+        }
+        /* code blocks */
+        .doc pre{
+            position:relative;background:var(--code)!important;border:1px solid var(--panel-br);border-radius:14px;
+            padding:18px 18px;overflow:auto;margin:18px 0;box-shadow:0 10px 30px rgba(0,0,0,.25)
+        }
+        .doc pre code{font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.6;background:none!important;padding:0}
+        .copy{
+            position:absolute;top:10px;right:10px;font-family:'Onest',sans-serif;font-size:12px;font-weight:600;
+            color:var(--muted);background:var(--panel);border:1px solid var(--panel-br);border-radius:8px;
+            padding:5px 10px;cursor:pointer;opacity:0;transition:.15s
+        }
+        .doc pre:hover .copy{opacity:1}
+        .copy.ok{color:#3ddc84;border-color:rgba(61,220,132,.4)}
+
+        /* tables */
+        .doc table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14.5px;
+            background:var(--panel);border:1px solid var(--panel-br);border-radius:12px;overflow:hidden}
+        .doc th,.doc td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--panel-br);vertical-align:top}
+        .doc thead th{background:rgba(139,92,246,.12);font-family:'Onest',sans-serif;font-weight:600;color:#fff;font-size:13px}
+        .doc tbody tr:last-child td{border-bottom:0}
+        .doc tbody tr:hover{background:rgba(255,255,255,.02)}
+
+        /* blockquote */
+        .doc blockquote{
+            margin:18px 0;padding:14px 18px;border-left:3px solid var(--g1);border-radius:0 12px 12px 0;
+            background:rgba(139,92,246,.08);color:#d9d6ee
+        }
+        .doc blockquote p{margin:6px 0}
+
+        /* Оффер «агент в подарок» */
+        .offer-card{
+            display:grid; grid-template-columns:1.15fr .85fr; gap:26px; align-items:center;
+            margin:30px 0 36px; padding:26px 28px; border-radius:20px;
+            background:linear-gradient(135deg, rgba(139,92,246,.16), rgba(59,130,246,.10));
+            border:1px solid rgba(139,92,246,.32);
+        }
+        .offer-card__badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#7ee0a5;background:rgba(46,160,90,.16);border:1px solid rgba(46,160,90,.35);padding:6px 13px;border-radius:100px;margin-bottom:14px}
+        .offer-card__dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.2)}
+        .offer-card h2{font-family:'Onest',sans-serif;font-size:clamp(20px,2.2vw,28px);line-height:1.2;margin:0 0 10px;border:0;padding:0}
+        .offer-card p{margin:0 0 16px;color:var(--muted);font-size:15px;line-height:1.6}
+        .offer-card p b{color:var(--txt)}
+        .offer-card__cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+        .offer-card__cta .btn{padding:10px 18px;border:1px solid var(--panel-br);border-radius:11px;font-weight:600;font-size:14.5px;color:var(--txt);background:var(--panel);text-decoration:none}
+        .offer-card__cta .btn:hover{text-decoration:none;background:rgba(255,255,255,.08)}
+        .offer-card__cta .btn.primary{border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 10px 26px -10px rgba(139,92,246,.9)}
+        .offer-card__terms{font-size:11.5px;line-height:1.5;color:#6f6f88;margin:0}
+        .offer-card__video{width:100%;aspect-ratio:16/9;border-radius:14px;object-fit:cover;background:#14101f;border:1px solid var(--panel-br);display:block}
+        @media (max-width:820px){ .offer-card{grid-template-columns:1fr} .offer-card__video{order:-1} }
+
+        /* Меню в шапке */
+        .top-nav{display:flex;align-items:center;gap:2px;margin-left:10px}
+        .top-nav a{
+            font-size:14.5px;font-weight:500;color:var(--muted);padding:8px 12px;border-radius:9px;
+            transition:color .15s,background .15s;text-decoration:none;white-space:nowrap;
+        }
+        .top-nav a:hover{color:var(--txt);background:rgba(255,255,255,.06);text-decoration:none}
+        .top-nav a.is-active{color:var(--txt);background:rgba(139,92,246,.16)}
+        .top-burger{display:none;flex-direction:column;gap:4px;width:38px;height:34px;padding:8px;border:1px solid var(--panel-br);border-radius:9px;background:transparent;cursor:pointer}
+        .top-burger span{display:block;height:2px;border-radius:2px;background:var(--txt);transition:transform .2s,opacity .2s}
+        .top-burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+        .top-burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+        .top-burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+        .top-mobile{display:none;flex-direction:column;padding:8px 24px 18px;border-top:1px solid var(--panel-br)}
+        .top-mobile a{padding:11px 0;color:var(--txt);font-weight:500;border-bottom:1px solid rgba(255,255,255,.05);text-decoration:none}
+        .top-mobile a:last-child{border-bottom:0;color:#a99bff}
+        @media (max-width:1000px){
+            .top-nav{display:none}
+            .top-burger{display:flex}
+            .top .btn.primary{display:none}
+            .top-mobile:not([hidden]){display:flex}
+        }
+
+        /* Подвал */
+        footer{max-width:1180px;margin:0 auto;padding:44px 24px 30px;color:var(--muted);font-size:14px;border-top:1px solid var(--panel-br)}
+        .ft-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:34px}
+        .ft-brand .brand{font-size:16px;margin-bottom:14px}
+        .ft-slogan{margin:0 0 16px;max-width:34ch;line-height:1.6}
+        .ft-api{margin:6px 0;font-size:13px}
+        .ft-api code{background:var(--code);padding:2px 7px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#cfc9ff}
+        .ft-col{display:flex;flex-direction:column;gap:9px}
+        .ft-title{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#6f6f88;font-weight:600;margin-bottom:5px}
+        .ft-col a{color:var(--muted);text-decoration:none;transition:color .15s}
+        .ft-col a:hover{color:var(--txt);text-decoration:none}
+        .ft-founder{margin:8px 0 0;color:var(--txt);font-size:13.5px;line-height:1.5}
+        .ft-founder span{color:var(--muted);font-size:12.5px}
+        .ft-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:34px;padding-top:20px;border-top:1px solid var(--panel-br);font-size:13px}
+        .ft-legal{display:flex;gap:18px;flex-wrap:wrap}
+        .ft-legal a{color:var(--muted);text-decoration:none}
+        .ft-legal a:hover{color:var(--txt)}
+        @media (max-width:900px){ .ft-grid{grid-template-columns:1fr 1fr} .ft-brand{grid-column:1/-1} }
+        @media (max-width:560px){ .ft-grid{grid-template-columns:1fr} .ft-bottom{flex-direction:column;align-items:flex-start} }
+
+        /* code language badge */
+        .lang-badge{
+            position:absolute;top:10px;left:14px;font-family:'JetBrains Mono',monospace;font-size:10.5px;
+            letter-spacing:.06em;text-transform:uppercase;color:var(--muted);opacity:.7;pointer-events:none
+        }
+        .doc pre{padding-top:30px}
+
+        /* table scroll wrapper (mobile) */
+        .tbl-scroll{overflow-x:auto;margin:18px 0;-webkit-overflow-scrolling:touch}
+        .tbl-scroll table{margin:0;min-width:560px}
+
+        /* mobile TOC */
+        details.toc-mobile{display:none;margin:0 0 22px;border:1px solid var(--panel-br);border-radius:12px;background:var(--panel)}
+        details.toc-mobile summary{
+            cursor:pointer;list-style:none;padding:13px 16px;font-family:'Onest',sans-serif;font-weight:700;
+            font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)
+        }
+        details.toc-mobile summary::-webkit-details-marker{display:none}
+        details.toc-mobile .toc-m-list{padding:0 10px 12px}
+        details.toc-mobile a{display:block;color:var(--muted);padding:7px 10px;border-radius:8px;font-size:14px;line-height:1.4}
+        details.toc-mobile a.h3{padding-left:24px;font-size:13px}
+        details.toc-mobile a:hover{color:var(--txt);background:rgba(255,255,255,.04);text-decoration:none}
+
+        /* prev/next */
+        .doc-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:48px}
+        .doc-nav a{
+            display:flex;flex-direction:column;gap:3px;padding:14px 18px;border:1px solid var(--panel-br);
+            border-radius:14px;background:var(--panel);transition:.15s
+        }
+        .doc-nav a:hover{border-color:rgba(139,92,246,.45);text-decoration:none;transform:translateY(-2px)}
+        .doc-nav .dn-label{font-size:12px;color:var(--muted)}
+        .doc-nav .dn-title{font-family:'Onest',sans-serif;font-weight:700;color:var(--txt)}
+        .doc-nav a.next{text-align:right;grid-column:2}
+
+        /* back to top */
+        #toTop{
+            position:fixed;right:18px;bottom:18px;z-index:40;width:42px;height:42px;border-radius:12px;border:1px solid var(--panel-br);
+            background:rgba(17,17,30,.85);backdrop-filter:blur(8px);color:var(--txt);font-size:18px;cursor:pointer;
+            opacity:0;pointer-events:none;transition:.2s
+        }
+        #toTop.show{opacity:1;pointer-events:auto}
+        #toTop:hover{border-color:var(--g1)}
+
+        @media(max-width:920px){
+            .wrap{grid-template-columns:1fr;padding:24px 18px 60px}
+            nav.toc{display:none}
+            details.toc-mobile{display:block}
+            .hero h1{font-size:30px}
+            .copy{opacity:1}
+            .doc pre{padding-top:34px}
+        }
+    </style>
+</head>
+<body>
+        <header class="top">
+        <div class="top-in">
+            <a href="/" class="brand">
+                <img src="/images/logo-vibemarketolog.webp" alt="Вайб-Маркетолог" width="34" height="34" style="border-radius:9px;display:block;">
+                <span>Вайб<span class="grad">-Маркетолог</span></span>
+            </a>
+            <nav class="top-nav" aria-label="Разделы документации">
+                <a href="/docs/agent-api"  class="is-active" >Справочник API</a>
+                <a href="/docs/agent-quickstart" >Быстрый старт</a>
+                <a href="https://vibemarketolog.ru/api">Об Agent API</a>
+                <a href="https://vibemarketolog.ru/agents">Готовые агенты</a>
+                <a href="https://vibemarketolog.ru/ecosystem">Экосистема</a>
+            </nav>
+            <div class="top-spacer"></div>
+            <a class="btn primary" href="/agent">Получить ключ</a>
+            <button class="top-burger" type="button" aria-label="Меню" aria-expanded="false" data-docs-burger>
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+        <nav class="top-mobile" data-docs-mobile hidden aria-label="Мобильное меню">
+            <a href="/docs/agent-api">Справочник API</a>
+            <a href="/docs/agent-quickstart">Быстрый старт</a>
+            <a href="https://vibemarketolog.ru/api">Об Agent API</a>
+            <a href="https://vibemarketolog.ru/agents">Готовые агенты</a>
+            <a href="https://vibemarketolog.ru/ecosystem">Экосистема</a>
+            <a href="/agent">Получить ключ</a>
+        </nav>
+    </header>
+
+    <div class="wrap">
+        <nav class="toc" id="toc"><div class="toc-title">Содержание</div></nav>
+
+        <main class="doc" id="doc">
+            <div class="hero">
+                <h1 class="grad">Agent API - Вайб-Маркетолог</h1>
+                <p>Справочник API для ИИ-агентов: генерация изображений, видео, озвучки и музыки нейросетями.</p>
+                <span class="badge"><span class="pulse"></span> API активен · обновлено 2026-08-05</span>
+            </div>
+            <details class="toc-mobile" id="tocMobile">
+                <summary>Содержание ▾</summary>
+                <div class="toc-m-list" id="tocMobileList"></div>
+            </details>
+
+                                    <h1>Agent API — VibeMarketolog</h1>
+<blockquote>
+<p>Полный справочник API для AI-агентов: генерация контента (видео / изображения / звук / музыка / текст), клонирование голоса, каталог 97 голосов.
+Версия: 2026-07-16. База: <code>https://lk.vibemarketolog.ru/api/agent</code>.
+Обновления: (0.000) <strong>Qwen Image 3.0 (2026-08-06):</strong> четыре новые модели изображений Alibaba — <code>qwen-image-3</code> (7 ₽) и <code>qwen-image-3-edit</code> (7 ₽), старшие <code>qwen-image-3-pro</code> (14 ₽) и <code>qwen-image-3-pro-edit</code> (14 ₽). <strong>Разрешение 2K стоит столько же, сколько 1K</strong> — берите 2K. Сильны в ровном тексте на картинке (вывески, ценники, упаковка). Параметры: <code>resolution</code> (1K|2K), <code>output_format</code> (png|jpeg), <code>negative_prompt</code> (до 5000), <code>seed</code> (0..2147483647), <code>prompt_extend</code>. ⚠️ <code>prompt</code> ≤ <strong>800 символов</strong> — длиннее отклоняется до списания. Режим редактирования принимает 1–10 картинок в <code>image_input</code>. См. <a href="#%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F">примеры</a>. (0.00) <strong>PixVerse V6 (2026-08-03):</strong> новая видеомодель <code>pixverse-v6</code> — <strong>самый дешёвый посекундный тариф каталога, от 4 ₽/сек</strong>, звук в комплекте, 3–15 с, до 1080p. Пять режимов через <code>pv_mode</code>: <code>text</code> (по описанию), <code>image</code> (оживление одного фото), <code>transition</code> (переход между <code>first_frame_image_url</code> и <code>last_frame_image_url</code>), <code>reference</code> (сцена по 1–7 фото с именами <code>@Image1</code>…<code>@Image7</code>) и <code>extend</code> (продление своего готового ролика по <code>video_url</code> или <code>parent_task_id</code>). Тариф — пара «разрешение + звук»: 360p 4/6 ₽/сек, 1080p 15/19 ₽/сек. См. <a href="#pixverse-v6--%D0%BF%D1%8F%D1%82%D1%8C-%D1%80%D0%B5%D0%B6%D0%B8%D0%BC%D0%BE%D0%B2-%D0%B8-%D1%81%D0%B0%D0%BC%D1%8B%D0%B9-%D0%B4%D0%B5%D1%88%D1%91%D0%B2%D1%8B%D0%B9-%D1%82%D0%B0%D1%80%D0%B8%D1%84-%D0%BA%D0%B0%D1%82%D0%B0%D0%BB%D0%BE%D0%B3%D0%B0">раздел «PixVerse V6»</a>. (0.0) <strong>MiniMax H3 (2026-08-02):</strong> новая видеомодель <code>minimax-h3</code> (Hailuo 03) — 2K со встроенным стереозвуком, 4–15 с, <strong>37 ₽/сек</strong>. Три режима в одной модели через <code>h3_mode</code>: <code>text</code> (по описанию), <code>image</code> (опорные кадры) и <code>reference</code> (мультимодальные референсы: до 9 изображений + до 3 видео + до 3 аудио одним запросом). ⚠️ Провайдер тарифицирует <strong>длительность входного видео</strong> наравне с результатом, а изображения сверх пятых — по 11 ₽; видео-референс принимается ТОЛЬКО загруженный через <code>POST /upload-media</code> (длительность чужой ссылки измерить нельзя, такой запрос отклоняется до списания). См. <a href="#minimax-h3-hailuo-03--2k-%D1%81%D0%BE-%D0%B2%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BD%D0%BD%D1%8B%D0%BC-%D0%B7%D0%B2%D1%83%D0%BA%D0%BE%D0%BC">раздел «MiniMax H3»</a>. (0.1) <strong>Gemini TTS (2026-07-19):</strong> две новые голосовые модели Google — <code>gemini-flash-tts</code> (Gemini 3.1 Flash TTS, ПОСИМВОЛЬНО 13₽/1000 знаков) и <code>gemini-pro-tts</code> (Gemini 2.5 Pro TTS, 18₽/1000 знаков): одиночная озвучка И диалоги (1–2 голоса), 30 фирменных голосов Google, эмоции inline-тегами <code>[радостно]…[шёпотом]</code>, стили Deadpan/Whisper/Newscaster, <code>temperature</code>; лимит 5000 знаков → больше авто «длинная озвучка» (см. <a href="#gemini-tts-google--%D0%BE%D0%B7%D0%B2%D1%83%D1%87%D0%BA%D0%B0-%D0%B8-%D0%B4%D0%B8%D0%B0%D0%BB%D0%BE%D0%B3%D0%B8">раздел «Gemini TTS»</a>). (0) <strong>Озвучка (2026-07-16):</strong> <code>el-tts-turbo</code> теперь тарифицируется ПОСИМВОЛЬНО — 6₽ за каждую начатую 1000 знаков (флет 29₽ отменён); одиночный запрос — до 5000 знаков; <strong>длинная озвучка</strong>: <code>prompt</code> от 5001 до 200 000 знаков автоматически нарезается на куски ~4800, озвучивается и склеивается в один mp3 — <code>/generate</code> вернёт <code>voiceover_id</code> + <code>status_url</code> (<code>GET /voiceover/long/{id}</code>) вместо <code>generation_id</code>. (1) <strong>Новые модели:</strong> <code>seedance-2-mini</code> (бюджетный Seedance, посекундно, все функции) и <code>nano-banana-2-lite</code> (Gemini 3.1 Flash Lite Image — txt2img + img2img по референсу). (2) <strong>Grok Imagine 1.5</strong> — теперь ОБА <code>grok-ttv</code> и <code>grok-itv</code> на движке <code>grok-imagine-video-1-5-preview</code>: duration 1–15 сек, без <code>mode</code> (контент-фильтр включён). (3) «Оживить и Озвучить»: <code>omnihuman-1-5</code>, <code>volcengine-lipsync</code>, <code>omnihuman-1-5/human-identification</code> — посекундная оплата. (4) <strong>SeeDream 5 Pro</strong> (2026-07-14): <code>seedream-5-pro</code> (text-to-image) и <code>seedream-5-pro-edit</code> (image-to-image, до 10 референсов) — фотореализм до 2K, точный текст на изображении; параметры <code>quality</code> (basic=1K / high=2K) и <code>output_format</code> (png/jpeg).</p>
+</blockquote>
+<h2>Содержание</h2>
+<ol>
+<li><a href="#%D0%B0%D1%83%D1%82%D0%B5%D0%BD%D1%82%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D1%8F">Аутентификация</a></li>
+<li><a href="#mcp-%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B2-claude-%D0%B8-chatgpt">MCP: подключение в Claude и ChatGPT</a> <em>(новое: OAuth 2.1-коннектор)</em></li>
+<li><a href="#%D0%BB%D0%B8%D0%BC%D0%B8%D1%82%D1%8B-%D0%B8-%D1%81%D0%BA%D0%BE%D1%83%D0%BF%D1%8B">Лимиты и скоупы</a></li>
+<li><a href="#endpoint-reference">Endpoint reference</a></li>
+<li><a href="#%D0%B3%D0%B5%D0%BD%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D1%8F-%D0%BE%D0%B1%D1%89%D0%B0%D1%8F-%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D1%8C">Генерация: общая модель</a></li>
+<li><a href="#%D0%B2%D0%B8%D0%B4%D0%B5%D0%BE-%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8--%D0%BF%D0%B0%D1%80%D0%B0%D0%BC%D0%B5%D1%82%D1%80%D1%8B-%D0%B8-%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%D1%8B">Видео-модели — параметры и примеры</a> <em>(обновлено: Grok 1.5 Preview image-to-video)</em></li>
+<li><a href="#%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8-typetext">Текстовые модели (type=text)</a> <em>(новое: Claude Opus 5 и GPT-5.6 Sol, оплата по токенам)</em></li>
+<li><a href="#%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B0%D0%B6%D0%B5%D0%BD%D0%B8%D1%8F--%D0%B7%D0%B2%D1%83%D0%BA--%D0%BC%D1%83%D0%B7%D1%8B%D0%BA%D0%B0">Изображения / звук / музыка</a> <em>(обновлено: Suno V5.5, ElevenLabs Multilingual V2, Sound FX, каталог голосов, клонирование)</em></li>
+<li><a href="#upload-media">Upload media</a></li>
+<li><a href="#webhook-callback">Webhook callback</a></li>
+<li><a href="#pre-charge-validation-%D0%B8-%D0%BA%D0%BE%D0%B4%D1%8B-%D0%BE%D1%88%D0%B8%D0%B1%D0%BE%D0%BA">Pre-charge validation и коды ошибок</a></li>
+<li><a href="#%D0%B2%D1%85%D0%BE%D0%B4%D1%8F%D1%89%D0%B8%D0%B5-%D1%81%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D0%BD%D0%B8%D1%8F-inbox--bitrix24-%D0%B8-%D0%B4%D1%80%D1%83%D0%B3%D0%B8%D0%B5-%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%D1%8B">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a> <em>(новое: мост Bitrix24)</em></li>
+<li><a href="#faq-%D0%B4%D0%BB%D1%8F-%D0%B0%D0%B3%D0%B5%D0%BD%D1%82%D0%BE%D0%B2">FAQ для агентов</a></li>
+</ol>
+<hr />
+<h2>Аутентификация</h2>
+<p>Все запросы требуют Bearer-токен:</p>
+<pre><code class="language-http">Authorization: Bearer &lt;ваш_api_token&gt;
+</code></pre>
+<p>Получить ключ: страница <code>https://lk.vibemarketolog.ru/#agent</code> → раздел «API-ключи».
+Ключ виден ОДИН раз при создании — сохраните его сразу. На сервере хранится только SHA-256 хеш.
+Вместе с ключом при создании выдаётся <code>webhook_secret</code> (тоже показывается один раз) — им
+подписываются вебхуки (см. «Верификация подписи»). Доступа к API он не даёт: нужен только
+чтобы проверить, что вебхук на ваш <code>callback_url</code> отправили мы.</p>
+<p>Если секрет не сохранён или ключ выпущен раньше — <strong>перевыпустите секрет, не трогая ключ</strong>:
+в разделе «API-ключи» у нужного ключа нажмите кнопку с круговой стрелкой («Перевыпустить
+секрет подписи вебхуков»). Новый секрет показывается один раз; прежний перестаёт действовать
+сразу, а сам API-ключ и все интеграции продолжают работать. Тем же способом переводятся на
+выделенный секрет ключи, созданные до 2026-07-09 (они работают на легаси-схеме подписи).</p>
+<h3>Проверка ключа</h3>
+<pre><code class="language-bash">curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  https://lk.vibemarketolog.ru/api/agent/me
+</code></pre>
+<p>Ответ содержит лимиты, остатки, статус Яндекс OAuth.</p>
+<hr />
+<h2>MCP: подключение в Claude и ChatGPT</h2>
+<p>Платформа работает как MCP-сервер (Model Context Protocol): Streamable HTTP, JSON-RPC 2.0, версия протокола <code>2025-06-18</code>. Её можно подключить к claude.ai, ChatGPT или любому MCP-клиенту и генерировать контент без написания кода.</p>
+<h3>Два эндпоинта</h3>
+<table>
+<thead>
+<tr>
+<th>Эндпоинт</th>
+<th>Авторизация</th>
+<th>Для кого</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST https://lk.vibemarketolog.ru/mcp</code></td>
+<td><strong>OAuth 2.1</strong> (автоматический флоу) или Bearer <code>oc_...</code></td>
+<td>Коннекторы claude.ai / ChatGPT и MCP-клиенты с поддержкой OAuth</td>
+</tr>
+<tr>
+<td><code>POST https://lk.vibemarketolog.ru/api/mcp</code></td>
+<td>Bearer <code>oc_...</code> из ЛК (<code>/#agent</code>); открытые тулзы — без auth</td>
+<td>Самописные агенты; работает без изменений</td>
+</tr>
+</tbody>
+</table>
+<p>Ключи <code>oc_...</code> принимаются на обоих эндпоинтах.</p>
+<h3>9 MCP-тулзов</h3>
+<table>
+<thead>
+<tr>
+<th>Тулза</th>
+<th>Что делает</th>
+<th>Auth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list_capabilities</code></td>
+<td>Каталог моделей и цен</td>
+<td>открытая</td>
+</tr>
+<tr>
+<td><code>get_prices</code></td>
+<td>Прайс по моделям</td>
+<td>открытая</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>Поиск по каталогу моделей — открыто; по своим генерациям — с токеном. Формат ChatGPT Deep Research: <code>results[]</code> с <code>id</code>/<code>title</code>/<code>url</code></td>
+<td>открытая / <code>read</code></td>
+</tr>
+<tr>
+<td><code>fetch</code></td>
+<td>Карточка модели <code>model:&lt;ключ&gt;</code> — открыто; генерация <code>generation:&lt;id&gt;</code> — с токеном</td>
+<td>открытая / <code>read</code></td>
+</tr>
+<tr>
+<td><code>get_balance</code></td>
+<td>Текущий баланс</td>
+<td><code>read</code></td>
+</tr>
+<tr>
+<td><code>list_generations</code></td>
+<td>История генераций (limit ≤ 20)</td>
+<td><code>read</code></td>
+</tr>
+<tr>
+<td><code>get_generation_status</code></td>
+<td>Статус и результат генерации</td>
+<td><code>read</code></td>
+</tr>
+<tr>
+<td><code>estimate_generation</code></td>
+<td>Смета БЕЗ списания (бесплатно)</td>
+<td><code>read</code></td>
+</tr>
+<tr>
+<td><code>generate_content</code></td>
+<td>Запуск генерации — СПИСЫВАЕТ рубли; обязателен <code>idempotency_key</code> для безопасных ретраев (поддержан и на REST <code>/generate</code>: повтор с тем же ключом и ТЕМ ЖЕ телом вернёт ответ той же формы с <code>replayed: true</code> без нового списания; тот же ключ с другим телом — 409 <code>idempotency_key_conflict</code>; параллельный дубль — 409 <code>duplicate_request</code>); вернёт <code>status=processing</code> + <code>generation_id</code></td>
+<td><code>generate</code></td>
+</tr>
+</tbody>
+</table>
+<h3>OAuth 2.1-флоу (для <code>/mcp</code>)</h3>
+<p>Запрос без токена получает <code>401</code> с заголовком <code>WWW-Authenticate</code>, где указана resource-метадата <code>/.well-known/oauth-protected-resource/mcp</code>. Дальше клиент (claude.ai / ChatGPT) выполняет флоу сам:</p>
+<ol>
+<li><strong>Dynamic Client Registration</strong> (RFC 7591) — <code>POST /oauth/register</code>;</li>
+<li><strong>PKCE S256</strong> — <code>GET /oauth/authorize</code> → consent-экран → <code>POST /oauth/token</code>;</li>
+<li><strong>Refresh rotation</strong> — refresh-токен ротируется при каждом обновлении.</li>
+</ol>
+<p>Метадата authorization-сервера: <code>/.well-known/oauth-authorization-server</code>. Скоупы OAuth: <code>read</code>, <code>generate</code>.</p>
+<p><strong>Биллинг:</strong> списания идут с рублёвого баланса владельца аккаунта; дневной лимит по умолчанию — 500 ₽/день на подключение (меняется в ЛК). <strong>Отзыв доступа:</strong> ЛК → вкладка «ИИ Агент» → «Подключённые приложения» → «Отозвать».</p>
+<h3>Подключение в Claude (claude.ai)</h3>
+<ol>
+<li>Откройте claude.ai → <strong>Settings</strong> → <strong>Connectors</strong>;</li>
+<li>Нажмите <strong>Add</strong> (вверху справа) → <strong>Add custom connector</strong>;</li>
+<li>Вставьте URL <code>https://lk.vibemarketolog.ru/mcp</code>;</li>
+<li>Нажмите <strong>Connect</strong>;</li>
+<li>Войдите в Вайб-Маркетолог;</li>
+<li>Нажмите «Разрешить доступ» на consent-экране;</li>
+<li>Готово — тулзы доступны в чате.</li>
+</ol>
+<p>Доступно на всех тарифах claude.ai (Free — 1 коннектор). В каталоге коннекторов Anthropic нас нет — подключение только по URL.</p>
+<h3>Подключение в ChatGPT</h3>
+<p>Settings → <strong>Apps &amp; Connectors</strong> → <strong>Developer mode</strong> (тарифы Plus/Pro/Business) → добавить коннектор по URL <code>https://lk.vibemarketolog.ru/mcp</code>, аутентификация — OAuth. Deep Research использует тулзы <code>search</code>/<code>fetch</code>.</p>
+<h3>Поллинг и результат</h3>
+<p>Генерация асинхронная: после <code>generate_content</code> опрашивайте <code>get_generation_status</code> каждые 10–15 секунд (image ~30–90 сек, video — до 30 минут). Готовый результат — поле <code>display_url</code>: подписанная ссылка вида <code>https://lk.vibemarketolog.ru/files/generation/{id}?expires=…&amp;signature=…</code>, работает БЕЗ логина 7 дней (при каждом опросе статуса выдаётся свежая; файл навсегда остаётся в галерее ЛК). <code>file_url</code> — та же генерация в ЛК под сессией. <code>result_url</code>/<code>result_urls</code> при наличии локальной копии тоже указывают на подписанные ссылки нашего домена; срок действия ссылок продублирован явным полем <code>expires_at</code> (ISO 8601). URL апстрим-провайдеров в ответах API не отдаются.</p>
+<hr />
+<h2>Лимиты и скоупы</h2>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Что разрешено</th>
+<th>Throttle</th>
+</tr>
+</thead>
+</table>
+<blockquote>
+<p>🔒 <strong>Права выдаются явно (fail-closed).</strong> Каждый метод API привязан к своему праву, и ключ
+получает доступ только к тем методам, права на которые ему выданы. Ключ без прав не может
+ничего: пустой список больше <strong>не</strong> означает полный доступ. Новый ключ по умолчанию создаётся
+с <code>read</code> и <code>generate</code>; остальные права владелец аккаунта выдаёт осознанно на
+странице ключа. Если метод потребовал права, которого нет, приходит <code>403 insufficient_scope</code>
+с полями <code>required</code> (какое право нужно) и <code>granted</code> (какие есть).</p>
+</blockquote>
+<blockquote>
+<p>🔒 <strong>Least privilege для Яндекса.</strong> Сырой OAuth-токен (со всеми правами, что владелец выдал на
+экране согласия — вплоть до почты и Диска) отдаётся только под scope <code>yandex</code>. Ключу с одним
+<code>read</code> доступны безопасные операции чтения, но не сами доступы к внешним сервисам.</p>
+</blockquote>
+<p>Дневной лимит трат (<code>daily_spend_limit</code>) настраивается на странице токена. Когда лимит достигнут — <code>429 daily_spend_limit_exceeded</code>. Лимит занимается атомарно, поэтому параллельные запросы его не обходят.</p>
+<p>Ограничение по IP (<code>allowed_ips</code>) действует на всех каналах доступа сразу: REST, MCP и проверка ключа.</p>
+<p>Все обращения к API — включая неудачные попытки авторизации — фиксируются в журнале с отметкой
+времени; владелец аккаунта видит их в кабинете, поддержка — по <code>request_id</code> из ответа об ошибке.</p>
+<hr />
+<h2>Endpoint reference</h2>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>URL</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/me</code></td>
+<td>Информация о токене, балансы, Yandex OAuth</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/balance</code></td>
+<td>Текущий баланс пользователя</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/prices</code></td>
+<td>Полный прайс по моделям</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/capabilities</code></td>
+<td><strong>Самоописывающийся каталог</strong>: все модели + их параметры + лимиты</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/health</code></td>
+<td>Status check + последние ошибки</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/generations</code></td>
+<td>История генераций; каждый элемент содержит <code>display_url</code> — подписанную ссылку на файл, работает без логина 7 дней (nullable)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/generate</code></td>
+<td>Запуск генерации (любого типа). <code>strict=true</code> — отклонять несовместимые поля до списания. <code>type=text</code> отвечает синхронно, оплата по фактическим токенам</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/generate/estimate</code></td>
+<td><strong>Dry-run</strong>: валидация + цена тела <code>/generate</code> БЕЗ списания (free)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/webhook-test</code></td>
+<td>Отправить подписанное тестовое событие на ваш <code>callback_url</code> (free)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/upload-media</code></td>
+<td>Загрузка файла (image / video / audio)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/generation/{id}/status</code></td>
+<td>Статус + результаты + error_message + cost + refunded</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/safety-check</code></td>
+<td>Pre-action risk assessment (бесплатно)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/voices</code></td>
+<td><strong>Каталог голосов ElevenLabs</strong> (97 голосов, фильтры: <code>?gender=female&amp;category=professional&amp;search=calm</code>)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/voice/validate</code></td>
+<td>Suno Voice: загрузка аудио для клонирования голоса (50₽)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/voice/validate-info</code></td>
+<td>Suno Voice: получить верификационную фразу (polling, бесплатно)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/voice/generate</code></td>
+<td>Suno Voice: отправить запись фразы (бесплатно)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/voice/status</code></td>
+<td>Suno Voice: статус создания голоса → <code>voice_id</code> (polling, бесплатно)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/voice/regenerate</code></td>
+<td>Suno Voice: перегенерация истёкшей фразы (бесплатно)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/voice/list</code></td>
+<td>Suno Voice: список ваших кастомных голосов (бесплатно)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Совет:</strong> перед интеграцией сделайте <code>GET /capabilities</code> — там лежит полная JSON-схема всех моделей и их параметров.</p>
+<hr />
+<h2>Генерация: общая модель</h2>
+<h3>POST /generate</h3>
+<p>Универсальная точка входа: одинаковый формат для всех типов (image/text/video/voice/music).</p>
+<blockquote>
+<p>⚠️ <strong><code>type: &quot;text&quot;</code> работает иначе остальных: он синхронный и тарифицируется по фактическим токенам.</strong> Ответ приходит в том же запросе (никакого поллинга), а деньги списываются не фикс-ценой, а по реальному расходу — см. раздел <a href="#%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%BE%D0%B2%D1%8B%D0%B5-%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8-typetext">«Текстовые модели»</a>. Все остальные типы — асинхронные, с <code>generation_id</code> и опросом статуса.</p>
+</blockquote>
+<p><strong>Базовые поля:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Тип</th>
+<th>Обяз.</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>string</td>
+<td>да</td>
+<td><code>image</code> | <code>text</code> | <code>video</code> | <code>voice</code> | <code>music</code></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>string</td>
+<td>да</td>
+<td>Конкретная модель (см. <code>GET /capabilities</code>)</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>string</td>
+<td>да</td>
+<td>Описание (до 20000 символов)</td>
+</tr>
+<tr>
+<td><code>callback_url</code></td>
+<td>string</td>
+<td>нет</td>
+<td>URL для webhook-доставки результата (см. ниже)</td>
+</tr>
+</tbody>
+</table>
+<p>Остальные параметры — модель-специфичные (см. далее).</p>
+<h3>Ответ</h3>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;processing&quot;,
+  &quot;generation_id&quot;: 5811,
+  &quot;task_id&quot;: &quot;task_xxx&quot;,
+  &quot;cost&quot;: 196,
+  &quot;balance_after&quot;: 4504.0
+}
+</code></pre>
+<p><code>generation_id</code> сохраните — по нему опрашиваете статус.</p>
+<h3>GET /generation/{id}/status</h3>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;complete&quot;,           // pending | processing | complete | error
+  &quot;generation_id&quot;: 5811,
+  &quot;task_id&quot;: &quot;task_xxx&quot;,
+  &quot;model&quot;: &quot;grok-itv-10&quot;,
+  &quot;type&quot;: &quot;video&quot;,
+  &quot;result_url&quot;: &quot;https://...&quot;,    // временный URL провайдера — ПРОТУХАЕТ
+  &quot;result_urls&quot;: [&quot;https://...&quot;, &quot;...&quot;],
+  &quot;display_url&quot;: &quot;https://lk.vibemarketolog.ru/files/generation/5811?expires=…&amp;signature=…&quot;, // подписанная, без логина, 7 дней
+  &quot;file_url&quot;: &quot;https://lk.vibemarketolog.ru/newuser/file/5811&quot;,    // та же генерация в ЛК (нужен вход)
+  &quot;thumbnail&quot;: &quot;https://...&quot;,
+  &quot;title&quot;: null,
+  &quot;duration&quot;: &quot;10s&quot;,
+  &quot;cost&quot;: 196.0,
+  &quot;error_message&quot;: null,
+  &quot;refunded&quot;: false,
+  &quot;created_at&quot;: &quot;2026-05-11T01:50:34+00:00&quot;,
+  &quot;updated_at&quot;: &quot;2026-05-11T01:54:12+00:00&quot;
+}
+</code></pre>
+<p>При ошибке <code>error_message</code> содержит человекочитаемую причину; <code>refunded=true</code> означает что деньги уже вернулись на баланс.</p>
+<p>Пользователю показывайте <code>display_url</code> — подписанную ссылку, работающую без логина 7 дней (nullable: <code>null</code>, пока файл не сохранён локально; при новом опросе статуса выдаётся свежая). <code>file_url</code> — файл в ЛК под сессией, хранится бессрочно. <code>result_url</code> — временный URL провайдера, протухает; использовать не рекомендуется.</p>
+<hr />
+<h2>Видео-модели — параметры и примеры</h2>
+<h3>⚠️ image-to-video: правильное поле под модель</h3>
+<p>Самая частая ошибка агентов — слать <code>image_input</code> для видео. <strong><code>image_input</code> существует только для
+<code>type: image</code></strong> (nano-banana / gpt-image / seedream). Видео-модели его <strong>не читают</strong> → вы получите
+чистый text-to-video, а деньги спишутся. Используйте поле из таблицы:</p>
+<table>
+<thead>
+<tr>
+<th>Модель (<code>type: video</code>)</th>
+<th>Как подать исходную картинку</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>veo3_fast</code> / <code>veo3.1</code> / <code>veo3</code></td>
+<td><code>image_urls: [&quot;...&quot;]</code> + <code>generation_type: &quot;image-to-video&quot;</code></td>
+</tr>
+<tr>
+<td><code>kling-3.0-std</code> / <code>kling-3.0-pro</code></td>
+<td><code>image_urls: [&quot;...&quot;]</code></td>
+</tr>
+<tr>
+<td><code>seedance-2</code> / <code>seedance-2-fast</code> / <code>seedance-2-mini</code></td>
+<td><code>first_frame_url: &quot;...&quot;</code> (опц. <code>last_frame_url</code>), либо <code>reference_image_urls: [&quot;...&quot;]</code></td>
+</tr>
+<tr>
+<td><code>minimax-h3</code></td>
+<td><code>reference_image_urls: [&quot;...&quot;]</code> + <code>h3_mode: &quot;image&quot;</code> (1-я картинка — первый кадр, 2-я — последний)</td>
+</tr>
+<tr>
+<td><code>pixverse-v6</code></td>
+<td><code>image_urls: [&quot;...&quot;]</code> (ровно 1 шт., <code>pv_mode: &quot;image&quot;</code>); переход между кадрами — <code>first_frame_image_url</code> + <code>last_frame_image_url</code>; сцена по референсам — <code>image_references: [...]</code></td>
+</tr>
+<tr>
+<td><code>grok-itv-10/20</code></td>
+<td><code>image_urls: [&quot;...&quot;]</code> (ровно 1 шт., Grok 1.5) ⚠️ это <strong>отдельные</strong> модели от <code>grok-ttv-*</code></td>
+</tr>
+<tr>
+<td><code>motion-control-720p/1080p</code></td>
+<td><code>character_image_url</code> + <code>reference_video_url</code></td>
+</tr>
+<tr>
+<td><code>omnihuman-1-5</code></td>
+<td><code>image_url: &quot;...&quot;</code> + <code>audio_url: &quot;...&quot;</code> (оживление фото — не <code>image_urls</code>!)</td>
+</tr>
+<tr>
+<td><code>volcengine-lipsync</code></td>
+<td><code>video_url: &quot;...&quot;</code> + <code>audio_url: &quot;...&quot;</code> (пересинхрон губ готового видео)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Не уверены, какое поле принимает модель? Сделайте <code>GET /capabilities</code> (<code>required</code>/<code>optional</code> по
+каждой модели) или <code>POST /generate/estimate</code> с <code>strict=true</code> — он покажет <code>rejected</code> поля без списания.</p>
+</blockquote>
+<h3>Grok Imagine 1.5 — TTV / ITV (xAI)</h3>
+<p>Единый движок <code>grok-imagine-video-1-5-preview</code>. Обе модели: <code>duration</code> <strong>1–15 сек</strong>, <code>resolution</code> <code>480p</code>/<code>720p</code>,
+параметра <code>mode</code> <strong>нет</strong> (контент-фильтр включён по умолчанию). Самый доступный способ сделать видео.</p>
+<ul>
+<li><strong>TTV (text-to-video)</strong> — <code>grok-ttv-*</code>, только <code>prompt</code>.</li>
+<li><strong>ITV (image-to-video)</strong> — <code>grok-itv-*</code>: <strong>обязательно ровно 1 <code>image_urls</code></strong> (оживление вашей картинки).</li>
+</ul>
+<pre><code class="language-bash"># Текст → видео, 10 секунд
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;grok-ttv-10&quot;,
+    &quot;prompt&quot;: &quot;cinematic shot of a fox jumping in autumn forest, golden hour&quot;,
+    &quot;duration&quot;: 10,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }'
+
+# Картинка → видео (image-to-video, до 15 сек)
+# Шаг 1 — загружаем картинку
+curl -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@hero.png&quot;
+# → { &quot;url&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/123/2026-05-11/.../hero.png&quot; }
+
+# Шаг 2 — запускаем grok-itv-10 с image_urls (ровно 1)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;grok-itv-10&quot;,
+    &quot;prompt&quot;: &quot;camera slowly zooms into product, light flicker&quot;,
+    &quot;image_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;],
+    &quot;duration&quot;: 10,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }'
+</code></pre>
+<p><strong>Тиры по длительности:</strong> <code>grok-ttv-10/-20</code>, <code>grok-itv-10/-20</code> (обе до 15 сек; <code>-30</code> устарел — длительность клампится до 15).
+<strong>Форматы (aspect_ratio):</strong> <code>auto</code>, <code>1:1</code>, <code>16:9</code>, <code>9:16</code>, <code>3:2</code>, <code>2:3</code>.
+<strong>Расширение / апскейл:</strong> <code>grok-extend</code> (<code>ref_task_id</code>, <code>extend_at</code>, <code>extend_times</code>), <code>grok-upscale</code> (<code>ref_task_id</code>).</p>
+<h3>Veo 3.x (Google)</h3>
+<p>Кинематографическое качество, до 8 сек, нативный звук, до 1080p.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;veo3_fast&quot;,
+    &quot;prompt&quot;: &quot;morning fog rolling over a mountain lake, drone shot&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;generate_audio&quot;: true
+  }'
+
+# Image-to-video режим:
+# Передайте image_urls + generation_type=image-to-video
+</code></pre>
+<h3>Seedance 2.0 / Fast (ByteDance)</h3>
+<p>Cinematic-видео, 4-15 сек, до 9 reference images, до 3 reference videos / audio, <strong>first_frame_url</strong> и <strong>last_frame_url</strong> для image-to-video.</p>
+<pre><code class="language-bash"># Text-to-video, 9:16 для рилсов, Quality 1080p
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2&quot;,
+    &quot;prompt&quot;: &quot;stylish young woman walking through neon-lit Tokyo street at night, slow motion&quot;,
+    &quot;aspect_ratio&quot;: &quot;9:16&quot;,
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;1080p&quot;,
+    &quot;generate_audio&quot;: true
+  }'
+
+# Image-to-video через first_frame_url
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2-fast&quot;,
+    &quot;prompt&quot;: &quot;the model starts walking towards the camera, smiles&quot;,
+    &quot;first_frame_url&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;,
+    &quot;duration&quot;: 5,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;aspect_ratio&quot;: &quot;9:16&quot;
+  }'
+
+# С референсами (стиль / звук / движение)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2&quot;,
+    &quot;prompt&quot;: &quot;...&quot;,
+    &quot;reference_image_urls&quot;: [&quot;https://.../ref1.png&quot;, &quot;https://.../ref2.png&quot;],
+    &quot;reference_audio_urls&quot;: [&quot;https://.../voice.mp3&quot;],
+    &quot;duration&quot;: 10
+  }'
+</code></pre>
+<p><strong>Ограничения:</strong> prompt до 20000 chars, duration 4-15с, max 9 reference images, max 3 reference videos (общая длина ≤15с), max 3 reference audio (общая длина ≤15с).</p>
+<h3>Seedance 2 Mini (ByteDance)</h3>
+<p>Бюджетный тир Seedance с <strong>посекундной оплатой</strong> — самый дешёвый способ получить видео от ByteDance.
+Те же функции, что у Seedance 2.0 (референсы фото/видео/аудио, AI-звук, веб-поиск, first/last frame),
+но <code>resolution</code> только <code>480p</code>/<code>720p</code> (без 1080p). <code>duration</code> 4–15с. Модель: <code>seedance-2-mini</code>.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2-mini&quot;,
+    &quot;prompt&quot;: &quot;first-person kitchen baking vlog, hands only, warm morning light&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;generate_audio&quot;: true
+  }'
+</code></pre>
+<p><strong>Форматы:</strong> <code>16:9</code>, <code>4:3</code>, <code>1:1</code>, <code>3:4</code>, <code>9:16</code>, <code>21:9</code>. Остальные лимиты — как у Seedance 2.0.</p>
+<h3>MiniMax H3 (Hailuo 03) — 2K со встроенным звуком</h3>
+<p>Флагман MiniMax: видео <strong>2560×1440 со встроенной стереодорожкой</strong> — звук генерируется вместе с
+картинкой в одном проходе, отдельная озвучка не нужна. Длительность 4–15 с, <code>prompt</code> до 7000 знаков.
+Модель: <code>minimax-h3</code>.</p>
+<p><strong>Биллинг: per-second, 37 ₽/сек.</strong> Полная формула провайдера:</p>
+<pre><code>цена = 37 ₽ × (длительность результата + длительность ВХОДНОГО видео) + 11 ₽ × (изображений сверх 5)
+</code></pre>
+<p>Аудио-референсы бесплатны. Точную сумму до списания всегда отдаёт <code>POST /generate/estimate</code>.</p>
+<p><strong>Три режима — параметр <code>h3_mode</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>h3_mode</code></th>
+<th>Что делает</th>
+<th>Что требует</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code> (по умолчанию)</td>
+<td>видео целиком по описанию</td>
+<td><code>prompt</code> + <code>aspect_ratio</code></td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>оживление опорных кадров: 1-я картинка — начало, 2-я — финал</td>
+<td><code>reference_image_urls</code> (1–2). <code>aspect_ratio</code> игнорируется — пропорции берутся из кадра</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td>мультимодальная сборка: камера с одного источника, герой со второго, голос из третьего</td>
+<td>минимум одно из <code>reference_image_urls</code> / <code>reference_video_urls</code></td>
+</tr>
+</tbody>
+</table>
+<p>Режим определяется по фактическому составу входов, а не только по слову клиента: если прислать видео
+или аудио, запрос уйдёт как <code>reference</code>, даже когда в <code>h3_mode</code> указан <code>text</code> — присланные файлы не
+выбрасываются молча.</p>
+<pre><code class="language-bash"># Режим reference: движение камеры из видео, персонаж из фото, голос из аудио
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;minimax-h3&quot;,
+    &quot;h3_mode&quot;: &quot;reference&quot;,
+    &quot;prompt&quot;: &quot;Возьми движение камеры из Видео 1, персонажа из Изображения 2, голос из Аудио 3&quot;,
+    &quot;reference_video_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/.../camera.mp4&quot;],
+    &quot;reference_image_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/.../hero.jpg&quot;],
+    &quot;reference_audio_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/.../voice.mp3&quot;],
+    &quot;duration&quot;: 10,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }'
+</code></pre>
+<p><strong>Форматы:</strong> <code>21:9</code>, <code>16:9</code>, <code>4:3</code>, <code>1:1</code>, <code>3:4</code>, <code>9:16</code>, а в режиме <code>reference</code> ещё и <code>adaptive</code>
+(пропорции исходника).</p>
+<p><strong>Ограничения и подводные камни:</strong></p>
+<ul>
+<li><code>prompt</code> до 7000 знаков — длиннее отклоняется ДО списания.</li>
+<li>До 9 изображений, до 3 видео, до 3 аудио в одном запросе. Первые 5 изображений бесплатны.</li>
+<li><strong>Видео-референс должен быть загружен через <code>POST /api/agent/upload-media</code>.</strong> Ссылку на чужой
+домен модель не примет: его длительность нельзя измерить, а она входит в цену, поэтому такой
+запрос отклоняется с <code>IncompatibleParams</code> до списания.</li>
+<li>Суммарная длина видео-референсов — не больше 60 секунд.</li>
+<li><code>reference_audio_urls</code> не работает в одиночку: рядом должно быть изображение или видео.</li>
+<li>Точную стоимость с учётом входного видео и лишних картинок возвращает <code>POST /generate/estimate</code>.</li>
+</ul>
+<h3>PixVerse V6 — пять режимов и самый дешёвый тариф каталога</h3>
+<p>Секунда видео <strong>от 4 ₽</strong> — самая доступная видео-модель API. Звук генерируется вместе с картинкой
+(<code>generate_audio: true</code>), длительность 3–15 с, <code>prompt</code> до 5000 знаков, разрешение <code>360p</code> / <code>540p</code> /
+<code>720p</code> / <code>1080p</code>. Модель: <code>pixverse-v6</code>.</p>
+<p><strong>Биллинг: per-second, тариф — пара «разрешение + звук»:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Разрешение</th>
+<th>Без звука</th>
+<th>Со звуком</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>360p</code></td>
+<td>4 ₽/сек</td>
+<td>6 ₽/сек</td>
+</tr>
+<tr>
+<td><code>540p</code></td>
+<td>6 ₽/сек</td>
+<td>8 ₽/сек</td>
+</tr>
+<tr>
+<td><code>720p</code></td>
+<td>8 ₽/сек</td>
+<td>10 ₽/сек</td>
+</tr>
+<tr>
+<td><code>1080p</code></td>
+<td>15 ₽/сек</td>
+<td>19 ₽/сек</td>
+</tr>
+</tbody>
+</table>
+<p>Цена = тариф × <code>duration</code>. Режим на цену не влияет: <code>extend</code> оплачивает только запрошенные секунды
+продолжения, а не длину исходника. Точную сумму до списания отдаёт <code>POST /generate/estimate</code>.</p>
+<p><strong>Пять режимов — параметр <code>pv_mode</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>pv_mode</code></th>
+<th>Что делает</th>
+<th>Что требует</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code> (по умолчанию)</td>
+<td>ролик целиком по описанию</td>
+<td><code>prompt</code> + <code>aspect_ratio</code></td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>оживление одного фото</td>
+<td><code>image_urls</code> — <strong>ровно 1 шт.</strong> (второе изображение провайдер примет только с <code>template_id</code>)</td>
+</tr>
+<tr>
+<td><code>transition</code></td>
+<td>готовый переход между двумя кадрами</td>
+<td><code>first_frame_image_url</code> + <code>last_frame_image_url</code></td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td>сцена по референсам с именами</td>
+<td><code>image_references</code> — 1–7 ссылок</td>
+</tr>
+<tr>
+<td><code>extend</code></td>
+<td>продление готового ролика</td>
+<td><code>video_url</code> <strong>или</strong> <code>parent_task_id</code> своей завершённой генерации <code>pixverse-v6</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>pv_mode</code> можно не указывать — режим выводится из фактического состава входов. <code>aspect_ratio</code>
+(<code>16:9</code>, <code>4:3</code>, <code>1:1</code>, <code>3:4</code>, <code>9:16</code>, <code>2:3</code>, <code>3:2</code>, <code>21:9</code>) применяется только в <code>text</code> и <code>reference</code>:
+в остальных режимах пропорции берутся из исходника.</p>
+<pre><code class="language-bash"># Сцена по референсам: имена Image1…Image7 присваиваются автоматически по порядку
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;pixverse-v6&quot;,
+    &quot;pv_mode&quot;: &quot;reference&quot;,
+    &quot;prompt&quot;: &quot;Персонаж с @Image1 берёт товар с @Image2 и улыбается в камеру&quot;,
+    &quot;image_references&quot;: [
+      &quot;https://lk.vibemarketolog.ru/uploads/agent/.../hero.jpg&quot;,
+      &quot;https://lk.vibemarketolog.ru/uploads/agent/.../product.jpg&quot;
+    ],
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;generate_audio&quot;: true,
+    &quot;aspect_ratio&quot;: &quot;9:16&quot;
+  }'
+</code></pre>
+<p><strong>Ограничения и подводные камни:</strong></p>
+<ul>
+<li><strong>Референсы адресуются из промпта как <code>@Image1</code>, <code>@Image2</code>…</strong> Имена присваиваются по порядку
+массива автоматически; ссылка на несуществующий номер просто игнорируется моделью.</li>
+<li>В <code>image</code> уходит <strong>только первая</strong> картинка: с несколькими провайдер требует <code>template_id</code>
+(каталога шаблонов у нас нет) и отвечает ошибкой.</li>
+<li><code>extend</code> по <code>parent_task_id</code> работает <strong>только со своей</strong> завершённой генерацией <code>pixverse-v6</code> —
+чужой <code>task_id</code> отклоняется до списания. Для чужого или внешнего видео используйте <code>video_url</code>
+файла, загруженного через <code>POST /api/agent/upload-media</code>.</li>
+<li><code>multi_clip: true</code> (мультисцена) доступен только в <code>text</code> и <code>image</code> — в остальных режимах поле
+не отправляется провайдеру.</li>
+<li><code>pv_seed</code> (0–2147483647) фиксирует результат; в <code>transition</code> и <code>extend</code> seed отправляется всегда,
+без него провайдер принимает задачу и роняет её.</li>
+<li>Лишние для режима поля отбрасываются до отправки: провайдер отвечает 422 на поле не из своего
+контракта, а деньги к этому моменту уже списаны.</li>
+</ul>
+<h3>Kling 3.0 Motion Control</h3>
+<p>Перенос движений с reference-видео на загруженного персонажа (танцы / жесты / мимика). Сохраняет черты лица и идентичность героя из фото.</p>
+<p><strong>Биллинг: per-second.</strong> Цена = <code>ceil(video_duration) × per_sec</code> ₽, где <code>video_duration</code> ограничен 3–30 секундами.</p>
+<ul>
+<li><code>motion-control-720p</code> — <strong>15 ₽/сек</strong> (мин 45 ₽, макс 450 ₽)</li>
+<li><code>motion-control-1080p</code> — <strong>22 ₽/сек</strong> (мин 66 ₽, макс 660 ₽)</li>
+</ul>
+<p><strong>Ограничения:</strong></p>
+<ul>
+<li>Reference video: 3–30 сек, <strong>MP4/MOV</strong>, ≤50 MB на upload, aspect 2:5–5:2.</li>
+<li>Character image: JPEG/PNG, &gt;300px, aspect 2:5–5:2, <strong>чёткий портрет</strong> (голова + плечи).</li>
+<li><code>character_orientation=&quot;image&quot;</code> требует видео ≤10 сек. На сервере жёсткая валидация — при <code>&gt;10s</code> вернётся 422.</li>
+<li><code>character_orientation=&quot;video&quot;</code> — до 30 сек (рекомендуется по умолчанию).</li>
+</ul>
+<pre><code class="language-bash"># Шаг 1 — загружаем фото персонажа
+IMG_URL=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@character.png&quot; | jq -r .url)
+
+# Шаг 2 — загружаем reference-видео с движением (бэкенд ffprobe вернёт duration)
+RESP=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@dance_reference.mp4&quot;)
+VID_URL=$(echo &quot;$RESP&quot; | jq -r .url)
+DUR=$(echo &quot;$RESP&quot; | jq -r .duration)   # например 13.23
+
+# Шаг 3 — запускаем (по умолчанию orient=video — переносит позу/повороты из видео)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{
+    \&quot;type\&quot;: \&quot;video\&quot;,
+    \&quot;model\&quot;: \&quot;motion-control-720p\&quot;,
+    \&quot;character_image_url\&quot;: \&quot;$IMG_URL\&quot;,
+    \&quot;reference_video_url\&quot;: \&quot;$VID_URL\&quot;,
+    \&quot;character_orientation\&quot;: \&quot;video\&quot;,
+    \&quot;video_duration\&quot;: $DUR,
+    \&quot;prompt\&quot;: \&quot;smooth dance moves, cinematic lighting\&quot;
+  }&quot;
+</code></pre>
+<p><strong>Параметры:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Тип</th>
+<th>Обязат.</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>character_image_url</code></td>
+<td>url</td>
+<td>✅</td>
+<td>Фото персонажа (whose face/identity to use)</td>
+</tr>
+<tr>
+<td><code>reference_video_url</code></td>
+<td>url</td>
+<td>✅</td>
+<td>Видео-донор движений</td>
+</tr>
+<tr>
+<td><code>character_orientation</code></td>
+<td>enum</td>
+<td>—</td>
+<td><code>video</code> (default, до 30s видео) или <code>image</code> (до 10s видео)</td>
+</tr>
+<tr>
+<td><code>video_duration</code></td>
+<td>float</td>
+<td>—</td>
+<td>Длительность видео в секундах. Если не передан — backend сам через ffprobe выяснит. Влияет на биллинг</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>string</td>
+<td>—</td>
+<td>Текстовая подсказка, до 2500 chars</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>enum</td>
+<td>✅</td>
+<td><code>motion-control-720p</code> или <code>motion-control-1080p</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Что НЕ передавать:</strong> поле <code>background_source</code> (input_video/input_image) — Оператор (Kling 3.0 prod-прокси) его игнорирует, удалено из API ещё в мае 2026.</p>
+<h3>Kling 3.0 (std / pro)</h3>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;kling-3.0-pro&quot;,
+    &quot;prompt&quot;: &quot;...&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;image_urls&quot;: [&quot;https://.../start.png&quot;],
+    &quot;duration&quot;: 5,
+    &quot;sound&quot;: true
+  }'
+</code></pre>
+<h3>VEED Avatar</h3>
+<p>Говорящая голова из текста.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;veed-avatar&quot;,
+    &quot;avatar_id&quot;: &quot;anna_pro&quot;,
+    &quot;script&quot;: &quot;Привет! Расскажу про новинку нашего магазина.&quot;,
+    &quot;language&quot;: &quot;ru&quot;,
+    &quot;prompt&quot;: &quot;AI avatar speech&quot;
+  }'
+</code></pre>
+<h3>TopView URL-to-Video</h3>
+<p>Вставка URL продукта → AI создаёт рекламный ролик.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;topview-url-video&quot;,
+    &quot;source_url&quot;: &quot;https://example.com/product&quot;,
+    &quot;video_length&quot;: 30,
+    &quot;language&quot;: &quot;ru&quot;,
+    &quot;prompt&quot;: &quot;promo video&quot;
+  }'
+</code></pre>
+<p><strong>Особенность:</strong> превью-фаза бесплатна. HD-рендер оплачивается отдельно при подтверждении.</p>
+<hr />
+<h2>Текстовые модели (type=text)</h2>
+<blockquote>
+<p>Добавлено 29-07-2026. Синхронная генерация текста флагманскими моделями. Оплата — <strong>по фактическим токенам</strong>, а не фикс-ценой за вызов: у текста нет заранее известного «размера ответа».</p>
+</blockquote>
+<p><strong>Чем отличается от остальных типов:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Медиа (image/video/voice/music)</th>
+<th>Текст (<code>type: &quot;text&quot;</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ответ</td>
+<td><code>status: processing</code> + <code>generation_id</code>, дальше поллинг</td>
+<td><code>status: complete</code> + готовый <code>text</code> сразу</td>
+</tr>
+<tr>
+<td>Цена</td>
+<td>фикс по прайсу модели</td>
+<td>по фактическим токенам, минимум 2 ₽ за вызов</td>
+</tr>
+<tr>
+<td>Списание</td>
+<td>сразу вся цена</td>
+<td>резерв по <code>max_tokens</code> → пересчёт → <strong>возврат разницы в том же ответе</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Модели и ставки</strong> (живой список с ценами — <code>GET /capabilities</code> → <code>text_models</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Модель</th>
+<th>Вход, ₽/1M токенов</th>
+<th>Выход, ₽/1M</th>
+<th>Контекст</th>
+<th>Потолок ответа</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-opus-5</code></td>
+<td>1500</td>
+<td>7500</td>
+<td>200 000</td>
+<td>8192</td>
+</tr>
+<tr>
+<td><code>gpt-5.6-sol</code></td>
+<td>1500</td>
+<td>9000</td>
+<td>400 000</td>
+<td>8192</td>
+</tr>
+</tbody>
+</table>
+<p>Ориентир: промпт на 1000 токенов с ответом на 300 токенов — около <strong>3.75 ₽</strong> (Opus 5) и <strong>4.2 ₽</strong> (Sol).</p>
+<p><strong>Поля запроса:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Тип</th>
+<th>Обяз.</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompt</code></td>
+<td>string</td>
+<td>да</td>
+<td>Задание модели (до 200 000 знаков; реальный потолок ставит оценка входных токенов)</td>
+</tr>
+<tr>
+<td><code>system</code></td>
+<td>string</td>
+<td>нет</td>
+<td>Системная инструкция — роль, тон, формат ответа</td>
+</tr>
+<tr>
+<td><code>max_tokens</code></td>
+<td>int</td>
+<td>нет</td>
+<td>Потолок ответа. <strong>От него считается резерв</strong>, поэтому не завышайте без нужды</td>
+</tr>
+<tr>
+<td><code>effort</code></td>
+<td>string</td>
+<td>нет</td>
+<td><code>low</code> | <code>medium</code> | <code>high</code> | <code>xhigh</code> | <code>max</code> — глубина работы модели</td>
+</tr>
+<tr>
+<td><code>thinking</code></td>
+<td>bool</td>
+<td>нет</td>
+<td>Размышления. По умолчанию <code>false</code>: они считаются по ставке вывода и заметно удорожают простые задачи</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">curl -s -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;text&quot;,
+    &quot;model&quot;: &quot;claude-opus-5&quot;,
+    &quot;system&quot;: &quot;Ты копирайтер. Пиши по-русски, без эмодзи.&quot;,
+    &quot;prompt&quot;: &quot;Пост для телеграм-канала кофейни про сезонный напиток, 2 абзаца.&quot;,
+    &quot;max_tokens&quot;: 1500
+  }'
+</code></pre>
+<p>Ответ:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;complete&quot;,
+  &quot;generation_id&quot;: 26118,
+  &quot;type&quot;: &quot;text&quot;,
+  &quot;model&quot;: &quot;claude-opus-5&quot;,
+  &quot;text&quot;: &quot;Осень пришла в наше меню: встречайте тыквенный латте…&quot;,
+  &quot;stop_reason&quot;: &quot;end_turn&quot;,
+  &quot;usage&quot;: { &quot;input&quot;: 69, &quot;output&quot;: 289, &quot;cache_read&quot;: 0, &quot;cache_write&quot;: 0 },
+  &quot;cost&quot;: 2.28,
+  &quot;reserved&quot;: 11.48,
+  &quot;refunded&quot;: 9.2,
+  &quot;balance_after&quot;: 5977.25
+}
+</code></pre>
+<p><strong>Как читать деньги в ответе:</strong> <code>reserved</code> — сколько заняли на время работы, <code>cost</code> — сколько реально списали, <code>refunded</code> — сколько вернули на баланс в этом же вызове. Дневной лимит ключа расходуется на <code>cost</code>, а не на <code>reserved</code>.</p>
+<p><strong>Смета до списания (бесплатно):</strong> <code>POST /generate/estimate</code> с <code>type: &quot;text&quot;</code> возвращает <code>reserve_rub</code> (верхняя граница), <code>estimated_input_tokens</code>, ставки <code>rub_per_1m</code> и предупреждения — например, что промпт длиннее лимита или что резерв не проходит по дневному лимиту ключа.</p>
+<p><strong>Что нужно знать:</strong></p>
+<ul>
+<li><code>stop_reason: &quot;max_tokens&quot;</code> — ответ обрезан по потолку; повторите с бо́льшим <code>max_tokens</code>.</li>
+<li>Промпт длиннее ~60 000 входных токенов отклоняется с <code>prompt_too_long</code> <strong>до</strong> любого списания.</li>
+<li>Не хватает баланса на минимальный ответ — <code>402 insufficient_balance</code>, ничего не списано.</li>
+<li>Почта не подтверждена, а платить нечем кроме бонусных рублей — <code>402 email_confirmation_required</code> с текстом причины и <code>charged: 0</code>. До 30-07-26 этот отказ отдавался как <code>500</code>: клиент видел «внутреннюю ошибку сервера» вместо понятного «подтвердите адрес» (грабля #276 в части классификации, разбор — <code>ops/known-issues.md</code>).</li>
+<li>Сбой провайдера — <code>502 text_generation_failed</code>, резерв возвращается целиком.</li>
+<li>Результат сохраняется в историю генераций (<code>GET /generations</code>, <code>type: &quot;text&quot;</code>), текст лежит в поле <code>text_content</code>.</li>
+</ul>
+<hr />
+<h2>Изображения / звук / музыка</h2>
+<h3>Изображения</h3>
+<pre><code class="language-bash"># Z-Image (быстрая)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;image&quot;,&quot;model&quot;:&quot;z-image&quot;,&quot;prompt&quot;:&quot;cyberpunk warrior, neon&quot;,&quot;aspect_ratio&quot;:&quot;1:1&quot;}'
+
+# Nano Banana Pro 2K с правкой существующего изображения
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;nano-banana-pro-2k&quot;,
+    &quot;prompt&quot;: &quot;remove the watermark, brighten&quot;,
+    &quot;image_input&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }'
+
+# Nano Banana 2 Lite (Gemini 3.1 Flash Lite) — быстро и дёшево, txt2img + img2img
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;nano-banana-2-lite&quot;,
+    &quot;prompt&quot;: &quot;add a cheerful hat to the character, keep everything else&quot;,
+    &quot;image_input&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;,
+    &quot;aspect_ratio&quot;: &quot;1:1&quot;
+  }'
+# ⚠️ Lite поддерживает aspect_ratio только 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / auto
+#    (16:9, 9:16, 21:9 автоматически маппятся на ближайший). image_input до 10 шт.
+
+# SeeDream 5 Pro (ByteDance) — фотореализм до 2K, точный текст на картинке
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;seedream-5-pro&quot;,
+    &quot;prompt&quot;: &quot;рекламный баннер салона красоты, крупный текст «САЛОН КРАСОТЫ»&quot;,
+    &quot;aspect_ratio&quot;: &quot;1:1&quot;,
+    &quot;quality&quot;: &quot;high&quot;,
+    &quot;output_format&quot;: &quot;png&quot;
+  }'
+# quality: basic=1K (дешевле) / high=2K. output_format: png|jpeg.
+
+# SeeDream 5 Pro Edit — image-to-image по 1–10 референсам
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;seedream-5-pro-edit&quot;,
+    &quot;prompt&quot;: &quot;объедини товар и фон в один премиальный баннер&quot;,
+    &quot;image_input&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;, &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;],
+    &quot;quality&quot;: &quot;high&quot;
+  }'
+# image_input: 1–10 стабильных URL (POST /api/agent/upload-media).
+
+# Qwen Image 3.0 (Alibaba) — 2K по цене 1K, ровный текст на картинке
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;qwen-image-3&quot;,
+    &quot;prompt&quot;: &quot;витрина кофейни, меловая доска с надписью «КОФЕ 149 ₽», тёплый свет&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;resolution&quot;: &quot;2K&quot;,
+    &quot;output_format&quot;: &quot;png&quot;,
+    &quot;negative_prompt&quot;: &quot;водяные знаки, лишние надписи&quot;,
+    &quot;seed&quot;: 12345,
+    &quot;prompt_extend&quot;: true
+  }'
+# ⚠️ prompt ≤ 800 символов — длиннее отклоняется ДО списания.
+# resolution 1K|2K стоит одинаково → берите 2K. prompt_extend=true (по умолчанию):
+# модель сама разворачивает короткое описание. seed: 0..2147483647, один и тот же
+# сид даёт близкие кадры (серия в одном стиле). Старшая версия — qwen-image-3-pro.
+
+# Qwen Image 3.0 Edit — редактирование по 1–10 картинкам (или qwen-image-3-pro-edit)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;image&quot;,
+    &quot;model&quot;: &quot;qwen-image-3-pro-edit&quot;,
+    &quot;prompt&quot;: &quot;замени содержимое постера на витрине, остальное не трогай&quot;,
+    &quot;image_input&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;],
+    &quot;resolution&quot;: &quot;2K&quot;
+  }'
+
+# GPT Image 2 / Grok Image — аналогично
+</code></pre>
+<h3>Музыка (Suno V5 / V5.5)</h3>
+<p><strong>Модели:</strong> <code>suno-v5</code> (89₽), <code>suno-v5-instrumental</code> (89₽), <code>suno-v5.5</code> (99₽, улучшенное качество), <code>suno-v5.5-instrumental</code> (99₽).</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;music&quot;,
+    &quot;model&quot;: &quot;suno-v5.5&quot;,
+    &quot;prompt&quot;: &quot;energetic upbeat pop song about freedom&quot;,
+    &quot;lyrics&quot;: &quot;Verse 1: ...\nChorus: ...&quot;,
+    &quot;music_style&quot;: &quot;pop&quot;,
+    &quot;style_tags&quot;: &quot;upbeat, energetic&quot;,
+    &quot;vocal_gender&quot;: &quot;f&quot;,
+    &quot;persona_id&quot;: &quot;OPTIONAL_CUSTOM_VOICE_ID&quot;
+  }'
+</code></pre>
+<p><strong><code>persona_id</code></strong> — кастомный голос, созданный через <code>POST /voice/validate</code> workflow (см. раздел «Клонирование голоса»).</p>
+<h3>Gemini Omni — видео + персонаж + голос (Google, движок Veo 3) 🆕</h3>
+<p>Связанная экосистема: создайте кастомный <strong>голос</strong>, привяжите его к <strong>персонажу</strong>, затем подставьте персонажа в <strong>видео</strong> (<code>character_ids</code>). Голос звучит через персонажа. Русская озвучка по умолчанию.</p>
+<p><strong><code>gemini-omni-video</code></strong> (<code>type: video</code>) — text/image/video-to-video с нативным синхронным звуком. Цена по разрешению: 720p — от 149₽, 1080p — от 299₽, 4K — от 590₽.</p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompt</code></td>
+<td>✅ описание ролика</td>
+</tr>
+<tr>
+<td><code>image_urls</code></td>
+<td>до 7 фото → image-to-video (стабильные URL, <code>POST /upload-media</code>)</td>
+</tr>
+<tr>
+<td><code>video_list</code></td>
+<td><code>[{&quot;url&quot;:&quot;...&quot;,&quot;start&quot;:0,&quot;ends&quot;:8}]</code> → <strong>video-to-video</strong> (1 клип ≤100MB, ≤30с; <code>ends-start</code> ≤10с; при видео длительность определяет модель)</td>
+</tr>
+<tr>
+<td><code>character_ids</code></td>
+<td>до 3 персонажей из <code>gemini-omni-character</code> (персонаж несёт свой голос)</td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td><code>4</code> / <code>6</code> / <code>8</code> / <code>10</code></td>
+</tr>
+<tr>
+<td><code>aspect_ratio</code></td>
+<td><code>16:9</code> / <code>9:16</code></td>
+</tr>
+<tr>
+<td><code>resolution</code></td>
+<td><code>720p</code> / <code>1080p</code> / <code>4k</code></td>
+</tr>
+<tr>
+<td><code>lang</code></td>
+<td><code>ru</code> (по умолч., русская озвучка) или <code>off</code></td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>число (опц.)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>Фильтр безопасности Google</strong> отклоняет (HTTP 400 <code>PUBLIC_ERROR_UNSAFE_GENERATION</code>) сцены риска — люди на высоте, трюки, оружие, реальные знаменитости. Это касается и текста, <strong>и загруженных image_urls/video_list/character_ids</strong>: если заблокировано с вложением — причина чаще в самом видео/фото, а не в тексте. Средства автоматически возвращаются.</p>
+</blockquote>
+<blockquote>
+<p>🎙️ <strong>Голос в видео — ТОЛЬКО через персонажа.</strong> Не передавайте <code>audio_ids</code> напрямую в <code>gemini-omni-video</code> — Оператор отклоняет это content-policy фильтром («flagged ... violating content policies») для любого голоса. Правильно: создайте персонажа с голосом (<code>gemini-omni-character</code> + <code>audio_ids</code>), затем передайте его <code>character_ids</code> в видео — персонаж говорит этим голосом. Без своего голоса модель озвучивает сама на русском (<code>lang:&quot;ru&quot;</code>).</p>
+</blockquote>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;:&quot;video&quot;,&quot;model&quot;:&quot;gemini-omni-video&quot;,
+    &quot;prompt&quot;:&quot;Кот-маркетолог презентует AI-платформу, неоновая студия&quot;,
+    &quot;duration&quot;:8,&quot;aspect_ratio&quot;:&quot;16:9&quot;,&quot;resolution&quot;:&quot;1080p&quot;,&quot;lang&quot;:&quot;ru&quot;,
+    &quot;character_ids&quot;:[&quot;CHAR_ID_FROM_OMNI_CHARACTER&quot;]
+  }'
+</code></pre>
+<p><strong><code>gemini-omni-character</code></strong> (<code>type: image</code>, 49₽) — консистентный персонаж из 1 фото + описания. <code>audio_ids</code> (из <code>gemini-omni-audio</code>) привязывает голос к персонажу. Возвращает изображение; <code>result_object.characterId</code> (в <code>GET /generation/{id}/status</code>) → используйте в видео <code>character_ids</code>.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;image&quot;,&quot;model&quot;:&quot;gemini-omni-character&quot;,&quot;prompt&quot;:&quot;Дружелюбный кот-маскот, фиолетовый неон&quot;,&quot;image_urls&quot;:[&quot;https://.../photo.jpg&quot;],&quot;character_name&quot;:&quot;ВайбКот&quot;,&quot;audio_ids&quot;:[&quot;AUDIO_ID_FROM_OMNI_AUDIO&quot;]}'
+</code></pre>
+<p><strong><code>gemini-omni-audio</code></strong> (<code>type: voice</code>, 39₽) — кастомный голос-ассет. <code>prompt</code> = название, <code>audio_id</code> = базовый тембр (30 пресетов: achernar, puck, kore, fenrir, sulafat…). НЕ возвращает аудиофайл — только <code>result_object.audioId</code> → передайте его в <code>gemini-omni-character</code> (<code>audio_ids</code>), а персонажа уже в видео (<code>character_ids</code>).</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;voice&quot;,&quot;model&quot;:&quot;gemini-omni-audio&quot;,&quot;prompt&quot;:&quot;Голос бренда&quot;,&quot;audio_id&quot;:&quot;puck&quot;,&quot;voice_description&quot;:&quot;энергичный молодой мужской голос&quot;}'
+</code></pre>
+<p><strong>Рабочий процесс (голос → персонаж → видео):</strong> 1) создать голос (<code>gemini-omni-audio</code>) → <code>audioId</code>; 2) создать персонажа (<code>gemini-omni-character</code> + <code>audio_ids:[audioId]</code>) → <code>characterId</code> (персонаж несёт голос); 3) видео (<code>gemini-omni-video</code>) с <code>character_ids:[characterId]</code>. ⚠️ <code>audio_ids</code> напрямую в видео НЕ передавать — блокируется.</p>
+<h3>Оживить и Озвучить — Omnihuman 1.5 + Lip-Sync 🆕</h3>
+<p>Два способа: <strong>оживить фото</strong> (фото говорит/поёт под аудио) и <strong>переозвучить видео</strong> (пересинхрон губ под новое аудио). Обе модели — <strong>посекундная оплата</strong>: списывается <code>ceil(длительность) × тариф</code> (минимум 3 сек). Длительность определяется сервером автоматически по загруженным файлам.</p>
+<p><strong><code>omnihuman-1-5</code></strong> (<code>type: video</code>) — фото + аудио → видео, где субъект (человек/питомец/аниме) говорит/поёт с точным лип-синком. Длина видео = длине аудио. Тариф: 720p — 32₽/сек, 1080p — 42₽/сек.</p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image_url</code></td>
+<td>✅ портрет ≤10MB (jpeg/png/webp), любое соотношение (<code>POST /upload-media</code>)</td>
+</tr>
+<tr>
+<td><code>audio_url</code></td>
+<td>✅ вокал ≤10MB, &lt;60с (рекомендуется ≤15с)</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>описание манеры/мимики (опц., ≤1000)</td>
+</tr>
+<tr>
+<td><code>resolution</code></td>
+<td><code>720</code> / <code>1080</code> (по умолч. <code>1080</code>)</td>
+</tr>
+<tr>
+<td><code>mask_url</code></td>
+<td>маски субъектов от <code>omnihuman-1-5/human-identification</code> — для группового фото (кто именно говорит)</td>
+</tr>
+<tr>
+<td><code>pe_fast_mode</code></td>
+<td><code>true</code> — быстрее за счёт качества</td>
+</tr>
+<tr>
+<td><code>anim_seed</code></td>
+<td>число для воспроизводимости (<code>-1</code> = случайный)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">IMG=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@portrait.jpg&quot; | jq -r .url)
+AUD=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@voice.mp3&quot; | jq -r .url)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;type\&quot;:\&quot;video\&quot;,\&quot;model\&quot;:\&quot;omnihuman-1-5\&quot;,\&quot;image_url\&quot;:\&quot;$IMG\&quot;,\&quot;audio_url\&quot;:\&quot;$AUD\&quot;,\&quot;resolution\&quot;:\&quot;1080\&quot;,\&quot;prompt\&quot;:\&quot;уверенно поёт в микрофон, естественная мимика\&quot;}&quot;
+</code></pre>
+<p><strong><code>omnihuman-1-5/human-identification</code></strong> (<code>type: video</code>, <strong>бесплатно</strong>) — служебная детекция субъектов на фото. Возвращает <code>result_object.subject_status</code> (<code>1</code> — чёткий герой распознан, <code>0</code> — лучше взять фото крупным планом). Используйте перед <code>omnihuman-1-5</code> как проверку пригодности фото; для групповых фото маски подставляются в <code>omnihuman-1-5.mask_url</code>.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;type\&quot;:\&quot;video\&quot;,\&quot;model\&quot;:\&quot;omnihuman-1-5/human-identification\&quot;,\&quot;image_url\&quot;:\&quot;$IMG\&quot;}&quot;
+# затем GET /generation/{id}/status → result_object.subject_status
+</code></pre>
+<p><strong><code>volcengine-lipsync</code></strong> (<code>type: video</code>) — готовое видео + новое аудио → пересинхрон губ. Оплата по <code>max(длина видео, длина аудио)</code>. Тариф: Lite — 10₽/сек, Basic — 14₽/сек.</p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>video_url</code></td>
+<td>✅ видео ≤500MB (mp4/mov/mkv)</td>
+</tr>
+<tr>
+<td><code>audio_url</code></td>
+<td>✅ вокал ≤10MB</td>
+</tr>
+<tr>
+<td><code>lipsync_mode</code></td>
+<td><code>lite</code> (быстро) / <code>basic</code> (качество, поддерживает <code>open_scenedet</code>)</td>
+</tr>
+<tr>
+<td><code>separate_vocal</code></td>
+<td><code>true</code> — шумоподавление/выделение вокала</td>
+</tr>
+<tr>
+<td><code>open_scenedet</code></td>
+<td>сегментация сцен и спикеров (только <code>basic</code>)</td>
+</tr>
+<tr>
+<td><code>align_audio</code></td>
+<td>зацикливать видео под длинное аудио (только <code>lite</code>)</td>
+</tr>
+<tr>
+<td><code>align_audio_reverse</code></td>
+<td>зацикливание «туда-обратно» (только <code>lite</code>, требует <code>align_audio</code>)</td>
+</tr>
+<tr>
+<td><code>templ_start_seconds</code></td>
+<td>старт шаблонного видео, сек (только <code>lite</code>)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">VID=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@clip.mp4&quot; | jq -r .url)
+AUD=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@new_voice.mp3&quot; | jq -r .url)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;type\&quot;:\&quot;video\&quot;,\&quot;model\&quot;:\&quot;volcengine-lipsync\&quot;,\&quot;video_url\&quot;:\&quot;$VID\&quot;,\&quot;audio_url\&quot;:\&quot;$AUD\&quot;,\&quot;lipsync_mode\&quot;:\&quot;basic\&quot;,\&quot;open_scenedet\&quot;:true}&quot;
+</code></pre>
+<blockquote>
+<p>💡 <strong>Посекундная оплата:</strong> перед запуском оцените стоимость — длительность × тариф. Например, lip-sync Basic для 3-минутного ролика (180с) ≈ 2520₽. Точная цена возвращается в ответе <code>generate</code> (поле <code>cost</code>).</p>
+</blockquote>
+<h3>Голос (ElevenLabs — 4 модели + Google Gemini TTS — 2 модели)</h3>
+<p><strong>Модели ElevenLabs:</strong></p>
+<ul>
+<li><code>el-tts-turbo</code> (<strong>посимвольно: 6₽ за каждую начатую 1000 знаков</strong>; например 300 знаков = 6₽, 2500 знаков = 18₽) — быстрый TTS, 97 голосов. Одиночный запрос — до 5000 знаков; больше — см. «Длинная озвучка» ниже</li>
+<li><code>el-tts-multilingual-v2</code> (39₽) — высокое качество, 29 языков, доп. параметры (similarity_boost, style, previous_text, next_text); лимит 5000 знаков</li>
+<li><code>el-dialogue-v3</code> (49₽) — мультиспикер диалог с эмоциональными ремарками</li>
+<li><code>el-sound-fx-v2</code> (19₽) — звуковые эффекты из текстового описания</li>
+</ul>
+<p><strong>Модели Google Gemini TTS</strong> (одиночная озвучка + диалоги, 30 фирменных голосов, эмоции тегами в тексте — см. раздел «Gemini TTS» ниже):</p>
+<ul>
+<li><code>gemini-flash-tts</code> (Gemini 3.1 Flash TTS — <strong>посимвольно: 13₽ за каждую начатую 1000 знаков</strong>) — быстрая озвучка с живыми интонациями. До 5000 знаков за запрос; больше — авто «длинная озвучка»</li>
+<li><code>gemini-pro-tts</code> (Gemini 2.5 Pro TTS — <strong>посимвольно: 18₽ за каждую начатую 1000 знаков</strong>) — студийное качество. Те же параметры и голоса, что у Flash</li>
+</ul>
+<blockquote>
+<p>⚠️ <strong>ВАЖНО про выбор голоса.</strong> Чтобы голос отличался от стандартного, <strong>в КАЖДОМ запросе</strong> передавайте <code>voice_id</code>. Если его не передать — всегда звучит голос по умолчанию <strong>Rachel (женский)</strong>. Поэтому, если нужен мужской/другой голос, его обязательно надо указать явно.</p>
+</blockquote>
+<p><strong>Как выбрать голос (рабочий процесс):</strong></p>
+<ol>
+<li>Получите каталог: <code>GET /api/agent/voices</code> (можно с фильтром <code>?gender=male</code>).</li>
+<li>Возьмите поле <strong><code>id</code></strong> нужного голоса (это либо имя вроде <code>Roger</code>/<code>Brian</code>, либо ID вроде <code>EkK5I93UQWFDigLMpZcX</code>).</li>
+<li>Передайте это значение в <strong><code>voice_id</code></strong> при генерации. Принимается и алиас <code>voice</code> — это одно и то же.</li>
+</ol>
+<p><strong>TTS (single speaker):</strong></p>
+<pre><code class="language-bash"># Сначала подобрать мужской голос:
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; &quot;https://lk.vibemarketolog.ru/api/agent/voices?gender=male&quot; | jq '.voices[].id'
+
+# Затем озвучить им (voice_id = id из каталога):
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-tts-turbo&quot;,
+    &quot;prompt&quot;: &quot;Привет, мир! Это тестовая озвучка мужским голосом.&quot;,
+    &quot;voice_id&quot;: &quot;Roger&quot;,
+    &quot;language_code&quot;: &quot;ru&quot;
+  }'
+</code></pre>
+<p><strong>voice_id</strong> — значение поля <code>id</code> из <code>GET /api/agent/voices</code>: имя голоса (<code>Roger</code>, <code>Brian</code>, <code>Bella</code>) или ID (<code>EkK5I93UQWFDigLMpZcX</code>). Без него используется дефолт <code>Rachel</code>. Алиас: <code>voice</code>.</p>
+<p><strong>Длинная озвучка (prompt &gt; 5000 знаков, только <code>el-tts-turbo</code>):</strong></p>
+<p>Текст от 5001 до 200 000 знаков не отклоняется, а автоматически обрабатывается как «длинная озвучка»: нарезка на куски ~4800 знаков по границам предложений → последовательная озвучка через очередь (с контекстом соседних кусков для плавной интонации) → склейка в один mp3. Цена та же посимвольная (6₽/1000 от полного текста), списывается при старте, при ошибке возвращается автоматически.</p>
+<p><code>/generate</code> в этом случае возвращает НЕ <code>generation_id</code>, а проект озвучки:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;processing&quot;,
+  &quot;long_voiceover&quot;: true,
+  &quot;voiceover_id&quot;: 12,
+  &quot;chars&quot;: 14920,
+  &quot;chunks&quot;: 4,
+  &quot;cost&quot;: 90,
+  &quot;status_url&quot;: &quot;https://lk.vibemarketolog.ru/api/agent/voiceover/long/12&quot;,
+  &quot;hint&quot;: &quot;Poll status_url every 20-30 seconds...&quot;
+}
+</code></pre>
+<p>Прогресс и результат — <code>GET /api/agent/voiceover/long/{id}</code> (скоуп <code>read</code>):</p>
+<pre><code class="language-bash">curl -s -H &quot;Authorization: Bearer $TOKEN&quot; https://lk.vibemarketolog.ru/api/agent/voiceover/long/12
+# processing: {&quot;status&quot;:&quot;processing&quot;,&quot;stage&quot;:&quot;processing&quot;,&quot;chunks_done&quot;:2,&quot;chunks_total&quot;:4,...}
+# готово:     {&quot;status&quot;:&quot;complete&quot;,&quot;generation_id&quot;:24001,&quot;display_url&quot;:&quot;https://...&quot;,&quot;duration&quot;:812,...}
+# ошибка:     {&quot;status&quot;:&quot;error&quot;,&quot;error_message&quot;:&quot;...&quot;,&quot;refunded&quot;:true}
+</code></pre>
+<p>Ориентир по времени: ~30–60 секунд на кусок (4 куска ≈ 2–4 минуты). Поллинг каждые 20–30 секунд. <code>idempotency_key</code> поддерживается так же, как в обычном <code>generate</code>. <code>callback_url</code> для длинной озвучки пока не поддерживается — используйте поллинг <code>status_url</code>.</p>
+<p><strong>Multilingual TTS (расширенные настройки):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-tts-multilingual-v2&quot;,
+    &quot;prompt&quot;: &quot;Привет! Это качественная озвучка.&quot;,
+    &quot;voice_id&quot;: &quot;Bella&quot;,
+    &quot;stability&quot;: 0.5,
+    &quot;similarity_boost&quot;: 0.75,
+    &quot;style&quot;: 0.3,
+    &quot;speed&quot;: 1.0,
+    &quot;previous_text&quot;: &quot;Текст перед этим абзацем для плавности&quot;,
+    &quot;next_text&quot;: &quot;Текст после для плавности&quot;
+  }'
+</code></pre>
+<p><strong>Диалог (мультиспикер):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-dialogue-v3&quot;,
+    &quot;prompt&quot;: &quot;placeholder&quot;,
+    &quot;dialogue&quot;: [
+      {&quot;voice_id&quot;: &quot;JBFqnCBsd6RMkjVDRZzb&quot;, &quot;text&quot;: &quot;Привет! Как дела?&quot;},
+      {&quot;voice_id&quot;: &quot;Xb7hH8MSUJpSbSDYk0k2&quot;, &quot;text&quot;: &quot;Отлично! А у тебя?&quot;},
+      {&quot;voice_id&quot;: &quot;JBFqnCBsd6RMkjVDRZzb&quot;, &quot;text&quot;: &quot;[whispers] У меня секрет...&quot;}
+    ],
+    &quot;stability&quot;: 0.5,
+    &quot;language_code&quot;: &quot;ru&quot;
+  }'
+</code></pre>
+<p>Популярные пары: George (<code>JBFqnCBsd6RMkjVDRZzb</code>) ♂ + Alice (<code>Xb7hH8MSUJpSbSDYk0k2</code>) ♀, Rachel ♀ + Brian ♂. Stage directions: <code>[whispers]</code>, <code>[laughs]</code>, <code>[яростно]</code>.</p>
+<p><strong>Звуковые эффекты:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;el-sound-fx-v2&quot;,
+    &quot;prompt&quot;: &quot;thunder and heavy rain in a forest&quot;,
+    &quot;duration_seconds&quot;: 8,
+    &quot;prompt_influence&quot;: 0.7
+  }'
+</code></pre>
+<h3>Gemini TTS (Google — озвучка и диалоги)</h3>
+<p><code>gemini-flash-tts</code> (13₽/1000 знаков) и <code>gemini-pro-tts</code> (18₽/1000 знаков) — синтез речи Google с 30 фирменными голосами, живыми интонациями и <strong>эмоциями прямо в тексте</strong>. Обе модели умеют одиночную озвучку (1 голос) и диалог (1–2 голоса). Тариф посимвольный — как у <code>el-tts-turbo</code>, но 13/18₽ за начатую 1000 знаков. Лимит 5000 знаков за запрос; больше — авто «длинная озвучка» (см. ниже, <code>voiceover_id</code>+<code>status_url</code>).</p>
+<p><strong>30 голосов:</strong> Zephyr, Puck, Charon, Kore, Fenrir, Leda, Orus, Aoede, Callirrhoe, Autonoe, Enceladus, Iapetus, Umbriel, Algieba, Despina, Erinome, Algenib, Rasalgethi, Laomedeia, Achernar, Alnilam, Schedar, Gacrux, Pulcherrima, Achird, Zubenelgenubi, Vindemiatrix, Sadachbia, Sadaltager, Sulafat. По умолчанию — <code>Zephyr</code>.</p>
+<p><strong>Параметры</strong> (все опциональны, кроме <code>prompt</code>):</p>
+<ul>
+<li><code>voice_name</code> — один из 30 голосов (одиночная озвучка).</li>
+<li><code>style</code> — стиль подачи, только <code>Deadpan</code> | <code>Whisper</code> | <code>Newscaster</code>.</li>
+<li><code>temperature</code> — 0.0–2.0, «живость» интонаций.</li>
+<li><code>scene</code> — атмосфера сцены (до 1000 знаков), <code>sample_context</code> — тон/контекст (до 1000 знаков).</li>
+<li>Эмоции — <strong>inline-теги в самом тексте</strong>: <code>[радостно] Привет! [шёпотом] секрет</code>.</li>
+<li>Диалог — массивы <code>speakers[]</code> (до 2 спикеров) и <code>dialogue_turns[]</code>.</li>
+</ul>
+<p><strong>Одиночная озвучка:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;gemini-flash-tts&quot;,
+    &quot;prompt&quot;: &quot;[радостно] Привет! [шёпотом] А теперь маленький секрет.&quot;,
+    &quot;voice_name&quot;: &quot;Zephyr&quot;,
+    &quot;style&quot;: &quot;Deadpan&quot;,
+    &quot;temperature&quot;: 1
+  }'
+</code></pre>
+<p><strong>Диалог (1–2 голоса):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;type&quot;: &quot;voice&quot;,
+    &quot;model&quot;: &quot;gemini-pro-tts&quot;,
+    &quot;prompt&quot;: &quot;placeholder&quot;,
+    &quot;speakers&quot;: [
+      {&quot;speaker_id&quot;: &quot;Speaker 1&quot;, &quot;voice_name&quot;: &quot;Puck&quot;, &quot;style&quot;: &quot;Newscaster&quot;},
+      {&quot;speaker_id&quot;: &quot;Speaker 2&quot;, &quot;voice_name&quot;: &quot;Kore&quot;, &quot;style&quot;: &quot;Deadpan&quot;}
+    ],
+    &quot;dialogue_turns&quot;: [
+      {&quot;speaker_id&quot;: &quot;Speaker 1&quot;, &quot;text&quot;: &quot;[воодушевлённо] Привет! Как продвигается запуск?&quot;},
+      {&quot;speaker_id&quot;: &quot;Speaker 2&quot;, &quot;text&quot;: &quot;[спокойно] Отлично, уже почти всё готово.&quot;}
+    ]
+  }'
+</code></pre>
+<blockquote>
+<p>Длинная озвучка (<code>prompt</code> &gt; 5000 знаков) работает и для <code>gemini-flash-tts</code>/<code>gemini-pro-tts</code> — тот же посимвольный тариф (13/18₽/1000 от полного текста), тот же ответ <code>voiceover_id</code>+<code>status_url</code> (см. «Длинная озвучка» выше). Точная смета — через <code>POST /generate/estimate</code> и <code>GET /prices</code>.</p>
+</blockquote>
+<h3>Каталог голосов</h3>
+<pre><code class="language-bash"># Все голоса (97 шт)
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices&quot;
+
+# Фильтры
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?gender=female&amp;category=professional&quot;
+
+# Только голоса с готовым превью (можно прослушать без генерации)
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?has_preview=1&quot;
+
+# Поиск
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?search=calm&quot;
+</code></pre>
+<p>Категории: <code>neutral</code>, <code>character</code>, <code>professional</code>, <code>meditation</code>, <code>announcer</code>.</p>
+<p><strong>Превью (бесплатно, без генерации):</strong></p>
+<ul>
+<li><strong><code>preview_url</code></strong> — готовый EN-сэмпл (характер голоса).</li>
+<li><strong><code>preview_ru_url</code></strong> — реальный <strong>русский</strong> сэмпл на <code>el-tts-multilingual-v2</code> (так голос звучит на русском).</li>
+<li>Фильтр <code>?has_preview=1</code> — только голоса с превью.</li>
+</ul>
+<h3>⚠️ Голоса на русском — ВЕРИФИЦИРОВАНО (замеры F0)</h3>
+<p>Поле <code>gender</code> размечено по <strong>английскому</strong> звучанию и на русском часть голосов <strong>меняет пол</strong>. Мы замерили основную частоту (F0) на русском (<code>el-tts-multilingual-v2</code>) и добавили в <code>/voices</code> поля <strong><code>gender_ru</code></strong>, <strong><code>f0_ru_hz</code></strong>, <strong><code>verified_ru</code></strong>. На русском доверяй именно <code>gender_ru</code>.</p>
+<p>Примеры расхождений (EN-метка → реальный русский): <strong>Aria</strong> female→<strong>муж</strong> (128 Гц), <strong>Charlotte</strong> female→<strong>муж</strong> (145 Гц), <strong>River</strong> male→<strong>жен</strong> (175 Гц).</p>
+<p><strong>Готовые проверенные списки</strong> (поле <code>recommended_ru</code> в ответе <code>/voices</code>):</p>
+<ul>
+<li>🔵 <strong>Гарантированно мужской на ru:</strong> <code>Brian</code>, <code>Callum</code>, <code>Will</code>, <code>Charlie</code>, <code>George</code>, <code>Liam</code>, <code>Daniel</code>, <code>Chris</code>.</li>
+<li>🔴 <strong>Гарантированно женский на ru:</strong> <code>Jessica</code>, <code>Rachel</code>, <code>Alice</code>, <code>Sarah</code>, <code>Lily</code>, <code>Laura</code>, <code>Matilda</code>.</li>
+<li>⛔ <strong>Избегать на ru (пол расходится/неоднозначен):</strong> <code>Aria</code>, <code>Charlotte</code>, <code>River</code>, <code>Eric</code>.</li>
+</ul>
+<p><strong>Правила для русского:</strong></p>
+<ul>
+<li>Модель — <strong><code>el-tts-multilingual-v2</code></strong> (НЕ <code>turbo</code>: на русском занижает тембр).</li>
+<li>Параметры тембра: <code>similarity_boost</code> 0.85, <code>stability</code> 0.5, <code>style</code> 0, <code>speed</code> 1.0.</li>
+<li>Фильтр по верифицированному полу: <code>GET /api/agent/voices?language=ru&amp;gender=female</code> (вернёт только проверенные на ru голоса нужного пола).</li>
+</ul>
+<pre><code class="language-bash"># Проверенные мужские голоса на русском:
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voices?language=ru&amp;gender=male&quot; | jq '.voices[] | {id, gender_ru, f0_ru_hz, preview_ru_url}'
+
+# Озвучить гарантированно мужским голосом на русском:
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;voice&quot;,&quot;model&quot;:&quot;el-tts-multilingual-v2&quot;,&quot;prompt&quot;:&quot;Текст на русском.&quot;,&quot;voice_id&quot;:&quot;Brian&quot;,&quot;similarity_boost&quot;:0.85,&quot;stability&quot;:0.5,&quot;style&quot;:0,&quot;language_code&quot;:&quot;ru&quot;}'
+</code></pre>
+<h3>Клонирование голоса (Suno Voice — 50₽)</h3>
+<p>Создание кастомного голоса для использования в музыке. Голоса имеют ограниченный срок действия.</p>
+<p><strong>Workflow (5 шагов):</strong></p>
+<pre><code>1. POST /voice/validate    → task_id     (50₽ — списание)
+2. GET  /voice/validate-info?task_id=... → validate_info (фраза для чтения)
+3. Записать фразу → загрузить через POST /upload-media
+4. POST /voice/generate    → task_id     (бесплатно)
+5. GET  /voice/status?task_id=...        → voice_id (бесплатно)
+6. Использовать voice_id как persona_id в POST /generate (type=music)
+</code></pre>
+<p><strong>Шаг 1: Загрузка аудио-образца</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/voice/validate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;voice_url&quot;: &quot;https://example.com/my-voice-sample.mp3&quot;,
+    &quot;vocal_start_s&quot;: 0,
+    &quot;vocal_end_s&quot;: 15,
+    &quot;language&quot;: &quot;ru&quot;
+  }'
+# → {&quot;status&quot;:&quot;ok&quot;,&quot;task_id&quot;:&quot;abc123&quot;,&quot;cost&quot;:50}
+</code></pre>
+<p><strong>Шаг 2: Получение верификационной фразы (polling)</strong></p>
+<pre><code class="language-bash">curl -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voice/validate-info?task_id=abc123&quot;
+# → {&quot;validate_info&quot;:&quot;Произнесите: ...&quot;,&quot;task_status&quot;:&quot;success&quot;}
+</code></pre>
+<p><strong>Шаг 3-4: Запись и отправка</strong></p>
+<pre><code class="language-bash"># Загрузить запись
+curl -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@recorded-phrase.mp3&quot;
+# → {&quot;url&quot;:&quot;https://lk.../uploads/agent/...mp3&quot;}
+
+# Отправить на создание голоса
+curl -X POST https://lk.vibemarketolog.ru/api/agent/voice/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;task_id&quot;:&quot;abc123&quot;,&quot;verify_url&quot;:&quot;https://lk.../uploads/agent/...mp3&quot;}'
+</code></pre>
+<p><strong>Шаг 5: Получение voice_id</strong></p>
+<pre><code class="language-bash">curl -H &quot;Authorization: Bearer $TOKEN&quot; \
+  &quot;https://lk.vibemarketolog.ru/api/agent/voice/status?task_id=def456&quot;
+# → {&quot;voice_id&quot;:&quot;persona_xyz&quot;,&quot;task_status&quot;:&quot;complete&quot;}
+</code></pre>
+<p><strong>Использование в музыке:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;music&quot;,&quot;model&quot;:&quot;suno-v5.5&quot;,&quot;prompt&quot;:&quot;...&quot;,&quot;persona_id&quot;:&quot;persona_xyz&quot;}'
+</code></pre>
+<p><strong>Если голос истёк:</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/voice/regenerate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;task_id&quot;:&quot;abc123&quot;}'
+# Затем повторить шаги 2-5
+</code></pre>
+<hr />
+<h2>Upload media</h2>
+<h3>POST /upload-media</h3>
+<p>Загрузка стабильно-доступного файла. URL действует ~7 дней, хранится на нашем домене.</p>
+<p><strong>Лимиты:</strong></p>
+<ul>
+<li>Image (jpeg / png / webp / gif): ≤30 MB</li>
+<li>Video (mp4 / mov): ≤50 MB</li>
+<li>Audio (mp3 / wav): ≤15 MB</li>
+</ul>
+<p><strong>Запрос (multipart):</strong></p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -F &quot;file=@/tmp/seed.png&quot;
+</code></pre>
+<p><strong>Ответ (image/audio):</strong></p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;url&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/123/2026-05-11/1715387034_a8b2c1.png&quot;,
+  &quot;kind&quot;: &quot;image&quot;,
+  &quot;mime&quot;: &quot;image/png&quot;,
+  &quot;size&quot;: 482103,
+  &quot;size_mb&quot;: 0.46,
+  &quot;expires_at&quot;: &quot;2026-05-18T01:50:34+00:00&quot;
+}
+</code></pre>
+<p><strong>Ответ (video) — дополнительно содержит <code>duration</code> через ffprobe:</strong></p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;url&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/123/2026-05-14/1715387089_b9d2e1.mp4&quot;,
+  &quot;kind&quot;: &quot;video&quot;,
+  &quot;mime&quot;: &quot;video/mp4&quot;,
+  &quot;size&quot;: 5177395,
+  &quot;size_mb&quot;: 4.94,
+  &quot;duration&quot;: 13.23,
+  &quot;expires_at&quot;: &quot;2026-05-21T01:50:34+00:00&quot;
+}
+</code></pre>
+<blockquote>
+<p>Передавай <code>duration</code> в <code>video_duration</code> при <code>POST /generate</code> для <code>motion-control-*</code> — это нужно для per-second биллинга и backend-валидации лимита <code>character_orientation=image</code> (≤10s).</p>
+</blockquote>
+<p><strong>Зачем использовать этот endpoint?</strong> Внешние URL (tmpfiles.org, gist, etc.) часто блокируются или истекают раньше чем Оператор успевает скачать файл. Загрузка через <code>/upload-media</code> гарантирует доступность.</p>
+<hr />
+<h2>Webhook callback</h2>
+<p>Передайте <code>callback_url</code> в <code>POST /generate</code> — мы пришлём результат сами, как только генерация завершится. Не нужно поллить.</p>
+<h3>Когда отправляется</h3>
+<ul>
+<li><code>generation.complete</code> — успешно</li>
+<li><code>generation.error</code> — ошибка (с автоматическим refund при <code>cost_rub &gt; 0</code>)</li>
+</ul>
+<h3>Доставка</h3>
+<ul>
+<li>POST на ваш URL с JSON body</li>
+<li>Retry: 3 попытки, backoff 30s / 120s / 600s</li>
+<li>Timeout: 30 секунд</li>
+<li>Считается успешным любой HTTP 2xx ответ</li>
+</ul>
+<h3>Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Content-Type</code></td>
+<td><code>application/json</code></td>
+</tr>
+<tr>
+<td><code>User-Agent</code></td>
+<td><code>VibeMarketolog-Webhook/1.0</code></td>
+</tr>
+<tr>
+<td><code>X-Vibe-Event</code></td>
+<td><code>generation.complete</code> | <code>generation.error</code></td>
+</tr>
+<tr>
+<td><code>X-Vibe-Signature</code></td>
+<td>HMAC-SHA256 от body (см. ниже)</td>
+</tr>
+<tr>
+<td><code>X-Vibe-Token-Id</code></td>
+<td>ID вашего API-токена</td>
+</tr>
+<tr>
+<td><code>X-Vibe-Generation</code></td>
+<td><code>generation_id</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Тело</h3>
+<pre><code class="language-json">{
+  &quot;event&quot;: &quot;generation.complete&quot;,
+  &quot;generation_id&quot;: 5811,
+  &quot;task_id&quot;: &quot;task_xxx&quot;,
+  &quot;type&quot;: &quot;video&quot;,
+  &quot;model&quot;: &quot;grok-itv-10&quot;,
+  &quot;status&quot;: &quot;complete&quot;,
+  &quot;result_url&quot;: &quot;https://...&quot;,
+  &quot;result_urls&quot;: [&quot;https://...&quot;],
+  &quot;cost&quot;: 196.0,
+  &quot;error_message&quot;: null,
+  &quot;refunded&quot;: false,
+  &quot;created_at&quot;: &quot;2026-05-11T01:50:34+00:00&quot;,
+  &quot;completed_at&quot;: &quot;2026-05-11T01:54:12+00:00&quot;,
+  &quot;attempt&quot;: 1
+}
+</code></pre>
+<h3>Верификация подписи</h3>
+<p>Подпись считается так:</p>
+<pre><code>secret    = ваш webhook_secret        (выдан один раз при создании ключа)
+signature = hmac_sha256(request_body, secret)
+</code></pre>
+<p><strong>Легаси-токены</strong> (созданные до 2026-07-09, без выделенного <code>webhook_secret</code>) подписываются
+по старой схеме <code>secret = sha256(your_raw_api_token)</code>. Какая схема у вашего ключа — покажет
+<code>POST /webhook-test</code> (поле <code>secret_formula</code>).</p>
+<p><strong>Не сохранили секрет или ключ старый?</strong> Кабинет → «API-ключи» → кнопка с круговой стрелкой
+у нужного ключа. Секрет перевыпускается отдельно от ключа доступа: агент продолжает работать,
+меняется только значение для проверки подписи. Показывается один раз, прежний умирает сразу —
+обновите его в конфиге обработчика вебхуков.</p>
+<p>Пример Python (новая схема):</p>
+<pre><code class="language-python">import hmac, hashlib
+
+def verify(body_bytes: bytes, webhook_secret: str, header_signature: str) -&gt; bool:
+    expected = hmac.new(webhook_secret.encode(), body_bytes, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header_signature)
+</code></pre>
+<p>Пример Node.js (новая схема):</p>
+<pre><code class="language-js">const crypto = require('crypto');
+
+function verify(rawBody, webhookSecret, headerSignature) {
+  const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(headerSignature));
+}
+</code></pre>
+<p>Для легаси-ключа замените <code>webhook_secret</code> на <code>sha256(raw_token)</code> (hex).</p>
+<p><strong>Важно:</strong> проверяйте подпись на raw bytes тела ДО парсинга JSON.</p>
+<hr />
+<h2>Pre-charge validation и коды ошибок</h2>
+<p>Все URL-поля (<code>image_urls</code>, <code>reference_image_urls</code>, <code>reference_video_urls</code>, <code>reference_audio_urls</code>, <code>first_frame_url</code>, <code>last_frame_url</code>, <code>character_image_url</code>, <code>reference_video_url</code>) проверяются HEAD-запросом <strong>до списания денег</strong>. Если хоть один URL недоступен — <code>HTTP 422</code>, баланс не тронут.</p>
+<blockquote>
+<p>🔒 Все передаваемые нам URL (медиа, <code>callback_url</code>, webhook-URL) должны указывать на <strong>публичные</strong> хосты. Ссылки на приватные, loopback и зарезервированные адреса (<code>127.0.0.1</code>, <code>localhost</code>, <code>10.x</code>, <code>192.168.x</code>, <code>169.254.x</code>/облачная метадата, <code>::1</code> и т.п.) — а также редиректы на такие адреса — блокируются на стороне платформы.</p>
+</blockquote>
+<h3>Пример отказа</h3>
+<pre><code class="language-json">{
+  &quot;error&quot;: &quot;media_validation_failed&quot;,
+  &quot;field&quot;: &quot;image_urls&quot;,
+  &quot;url&quot;: &quot;https://tmpfiles.org/dl/...&quot;,
+  &quot;reason&quot;: &quot;unreachable&quot;,
+  &quot;detail&quot;: { &quot;ok&quot;: false, &quot;code&quot;: &quot;unreachable&quot;, &quot;http&quot;: 404 },
+  &quot;hint&quot;: &quot;Use POST /api/agent/upload-media to upload the file and get a stable URL.&quot;
+}
+</code></pre>
+<h3>Единый формат ответа об ошибке</h3>
+<p>Любая ошибка публичного API приходит в одной схеме — её достаточно разобрать один раз:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;error&quot;,
+  &quot;error&quot;: &quot;validation_failed&quot;,
+  &quot;message&quot;: &quot;Поле model обязательно для заполнения. Всего ошибок в запросе: 2 — подробности в поле details.&quot;,
+  &quot;details&quot;: {
+    &quot;model&quot;: [&quot;Поле model обязательно для заполнения.&quot;],
+    &quot;type&quot;: [&quot;Выбранное значение для type некорректно.&quot;]
+  },
+  &quot;request_id&quot;: &quot;0f9c8b7a-2d41-4e6b-9c3a-1b5f7e2d8a04&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Всегда есть</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td>да</td>
+<td>всегда <code>error</code> — можно ветвиться, не заглядывая в HTTP-код</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>да</td>
+<td>стабильный машинный код: по нему пишется логика клиента</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>да</td>
+<td>человекочитаемое объяснение на русском: что именно не так и что сделать</td>
+</tr>
+<tr>
+<td><code>details</code></td>
+<td>нет</td>
+<td>разбор по полям (для ошибок валидации)</td>
+</tr>
+<tr>
+<td><code>request_id</code></td>
+<td>да</td>
+<td>назовите его в обращении в поддержку — по нему находится ваш вызов в журнале</td>
+</tr>
+</tbody>
+</table>
+<p>Обратная совместимость: у ошибок валидации рядом с <code>details</code> остаётся прежний ключ <code>errors</code>,
+у <code>403 insufficient_scope</code> — прежние <code>required</code> и <code>granted</code>, у <code>402</code> — <code>required</code>/<code>balance</code>.
+Существующие интеграции ломать не нужно.</p>
+<h3>Коды ошибок</h3>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>HTTP</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>missing_token</code></td>
+<td>401</td>
+<td>Заголовок <code>Authorization: Bearer …</code> не передан</td>
+</tr>
+<tr>
+<td><code>invalid_token</code></td>
+<td>401</td>
+<td>Ключ недействителен, отозван или истёк</td>
+</tr>
+<tr>
+<td><code>insufficient_scope</code></td>
+<td>403</td>
+<td>У ключа нет нужного права; в <code>required</code> — какое именно</td>
+</tr>
+<tr>
+<td><code>ip_not_allowed</code></td>
+<td>403</td>
+<td>Адрес запроса не в списке разрешённых для ключа</td>
+</tr>
+<tr>
+<td><code>not_found</code></td>
+<td>404</td>
+<td>Метода нет либо объект не принадлежит владельцу ключа</td>
+</tr>
+<tr>
+<td><code>method_not_allowed</code></td>
+<td>405</td>
+<td>Метод вызывается другим HTTP-глаголом</td>
+</tr>
+<tr>
+<td><code>validation_failed</code></td>
+<td>422</td>
+<td>Поля запроса не прошли проверку; разбор — в <code>details</code></td>
+</tr>
+<tr>
+<td><code>media_validation_failed</code></td>
+<td>422</td>
+<td>URL недоступен / неверный content-type / превышен размер</td>
+</tr>
+<tr>
+<td><code>invalid_url</code></td>
+<td>422</td>
+<td>Переданная ссылка ведёт на внутренний или недоступный адрес</td>
+</tr>
+<tr>
+<td><code>unsupported_media_type</code></td>
+<td>415</td>
+<td>Mime не из allowed списка при <code>/upload-media</code></td>
+</tr>
+<tr>
+<td><code>file_too_large</code></td>
+<td>413</td>
+<td>Превышен размер при <code>/upload-media</code></td>
+</tr>
+<tr>
+<td><code>insufficient_balance</code></td>
+<td>402</td>
+<td>Не хватает рублей на балансе</td>
+</tr>
+<tr>
+<td><code>email_confirmation_required</code></td>
+<td>402</td>
+<td>Бонусными рублями платят только с подтверждённого адреса. Подтвердите почту в кабинете; ничего не списано (<code>charged: 0</code>)</td>
+</tr>
+<tr>
+<td><code>daily_spend_limit_exceeded</code></td>
+<td>429</td>
+<td>Дневной лимит трат ключа</td>
+</tr>
+<tr>
+<td><code>rate_limit_exceeded</code></td>
+<td>429</td>
+<td>Превышена частота запросов; в <code>retry_after</code> — через сколько секунд повторить</td>
+</tr>
+<tr>
+<td><code>already_running</code></td>
+<td>429</td>
+<td>Этот инструмент уже выполняется для вашего аккаунта</td>
+</tr>
+<tr>
+<td><code>key_cooling_down</code></td>
+<td>429</td>
+<td>Ключ на паузе: почти все запросы за последние минуты завершились ошибкой. В <code>retry_after</code> — сколько ждать. Причина всегда одна: клиент повторяет неудачный запрос без задержки</td>
+</tr>
+<tr>
+<td><code>model_not_supported</code></td>
+<td>422</td>
+<td>Название модели не распознано (обычно опечатка). Актуальный список — <code>GET /capabilities</code></td>
+</tr>
+<tr>
+<td><code>session_expired</code></td>
+<td>419</td>
+<td>Вы обратились к внутреннему эндпоинту кабинета, а не к публичному API. Публичные методы — только под префиксом <code>/api/agent/*</code></td>
+</tr>
+<tr>
+<td><code>generation_failed</code></td>
+<td>502</td>
+<td>Не удалось запустить генерацию; списание, если было, возвращено</td>
+</tr>
+<tr>
+<td><code>tool_failed</code> / <code>ai_unavailable</code></td>
+<td>502</td>
+<td>Инструмент или модель не отработали; средства возвращены</td>
+</tr>
+<tr>
+<td><code>wordstat_upstream_unavailable</code></td>
+<td>503</td>
+<td>Внешний сервис Wordstat недоступен, запросы к нему приостановлены. В <code>retry_after</code> — когда пробовать снова</td>
+</tr>
+<tr>
+<td><code>internal_error</code></td>
+<td>500</td>
+<td>Внутренняя ошибка; повторите позже, при повторении сообщите <code>request_id</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Повторы запросов: обязательное правило</h3>
+<p>Любой ответ 429 и 503 содержит <code>retry_after</code> (и заголовок <code>Retry-After</code>) — ждите
+указанное время, не повторяйте раньше. Повтор без задержки приводит к <code>key_cooling_down</code>:
+если у ключа 80 % и больше ответов в пятиминутном окне — серверные сбои или отказы по
+лимиту (при 20+ обращениях), ключ уходит на паузу от 5 до 30 минут. Ошибки 4xx
+(валидация, права) на паузу не влияют — по ним можно спокойно исправлять запрос.</p>
+<p>Рабочая схема: пауза 1 с → 2 с → 4 с → 8 с, не больше 5 попыток, затем остановка и
+сообщение человеку. Для долгих операций опрашивайте статус не чаще раза в 10–20 с,
+а лучше подпишитесь на вебхук (<code>POST /webhook-url</code>) и не опрашивайте вовсе.</p>
+<p>Тексты ошибок сознательно не содержат внутренних подробностей (имён классов, таблиц,
+поставщиков моделей, путей файлов): для диагностики служит <code>request_id</code>.</p>
+<p>При ошибке status=error через polling/webhook — <code>error_message</code> содержит причину, <code>refunded=true</code> если деньги вернулись.</p>
+<hr />
+<h2>Strict-mode — защита от лишних списаний</h2>
+<p>По умолчанию <code>/generate</code> берёт только релевантные поля, а лишние молча отбрасывает. Чтобы поймать
+ошибку ДО списания, передайте <code>strict=true</code>:</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;video&quot;,&quot;model&quot;:&quot;veo3_fast&quot;,&quot;prompt&quot;:&quot;...&quot;,&quot;image_input&quot;:[&quot;https://...&quot;],&quot;strict&quot;:true}'
+</code></pre>
+<p>Ответ <code>HTTP 422</code>, деньги не тронуты:</p>
+<pre><code class="language-json">{
+  &quot;error&quot;: &quot;unknown_or_incompatible_params&quot;,
+  &quot;model&quot;: &quot;veo3_fast&quot;,
+  &quot;rejected&quot;: [&quot;image_input&quot;],
+  &quot;hint&quot;: &quot;image_input is for type=image only. For image-to-video use: image_urls[] + generation_type=image-to-video (veo3*), ...&quot;,
+  &quot;valid_params&quot;: [&quot;type&quot;,&quot;model&quot;,&quot;prompt&quot;,&quot;callback_url&quot;,&quot;strict&quot;,&quot;aspect_ratio&quot;,&quot;duration&quot;,&quot;resolution&quot;,&quot;image_urls&quot;,&quot;generation_type&quot;,&quot;generate_audio&quot;,&quot;negative_prompt&quot;,&quot;seed&quot;]
+}
+</code></pre>
+<p><strong>Без <code>strict</code></strong> запрос выполнится, но в ответе появится поле <code>ignored_params</code> со списком
+отброшенных полей — используйте его для самодиагностики.</p>
+<hr />
+<h2>Dry-run — POST /generate/estimate</h2>
+<p>Те же поля, что у <code>/generate</code>, но <strong>без запуска генерации и без списания</strong>. Pre-flight перед платной
+операцией:</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate/estimate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;type&quot;:&quot;video&quot;,&quot;model&quot;:&quot;veo3_fast&quot;,&quot;prompt&quot;:&quot;...&quot;,&quot;first_frame_url&quot;:&quot;https://...&quot;}'
+</code></pre>
+<pre><code class="language-json">{
+  &quot;valid&quot;: true,
+  &quot;dry_run&quot;: true,
+  &quot;model&quot;: &quot;veo3_fast&quot;,
+  &quot;type&quot;: &quot;video&quot;,
+  &quot;estimated_cost_rub&quot;: 120,
+  &quot;balance&quot;: { &quot;current&quot;: 1049, &quot;after&quot;: 929 },
+  &quot;daily_spend&quot;: { &quot;limit&quot;: 5000, &quot;today&quot;: 340, &quot;within_limit&quot;: true },
+  &quot;validation&quot;: {
+    &quot;media&quot;: { &quot;first_frame_url&quot;: [ { &quot;url&quot;: &quot;https://...&quot;, &quot;ok&quot;: true, &quot;code&quot;: null, &quot;http&quot;: 200 } ] },
+    &quot;required_missing&quot;: []
+  },
+  &quot;rejected&quot;: [],
+  &quot;valid_params&quot;: [&quot;type&quot;,&quot;model&quot;,&quot;prompt&quot;,&quot;...&quot;],
+  &quot;warnings&quot;: []
+}
+</code></pre>
+<p><code>valid:false</code> — смотрите <code>warnings</code>, <code>rejected</code>, <code>validation.required_missing</code>. Scope: <code>read</code>.</p>
+<hr />
+<h2>Webhook self-test — POST /webhook-test</h2>
+<p>Проверьте свой listener и верификацию подписи без реальной генерации:</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/webhook-test \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;callback_url&quot;:&quot;https://your-host/webhook&quot;}'
+</code></pre>
+<pre><code class="language-json">{
+  &quot;delivered&quot;: true,
+  &quot;http_status&quot;: 200,
+  &quot;response_time_ms&quot;: 142,
+  &quot;error&quot;: null,
+  &quot;signature_sent&quot;: &quot;9f86d0...&quot;,
+  &quot;secret_formula&quot;: &quot;your webhook_secret (shown once at token creation)&quot;,
+  &quot;verify&quot;: &quot;hmac_sha256(raw_body, webhook_secret) === X-Vibe-Signature header&quot;,
+  &quot;headers_sent&quot;: [&quot;X-Vibe-Event&quot;,&quot;X-Vibe-Signature&quot;,&quot;X-Vibe-Token-Id&quot;,&quot;X-Vibe-Generation&quot;],
+  &quot;payload_sent&quot;: { &quot;event&quot;: &quot;webhook.test&quot;, &quot;...&quot;: &quot;...&quot; }
+}
+</code></pre>
+<p>Тестовое событие приходит с <code>X-Vibe-Event: webhook.test</code>. Сверьте <code>signature_sent</code> с тем, что
+вычисляет ваш код по формуле из раздела «Верификация подписи». Scope: <code>read</code>.</p>
+<hr />
+<h2>Pixel-fidelity при редактировании изображений</h2>
+<p>Edit-модели (<code>gpt-image-2-edit</code>, <code>nano-banana-pro-*</code>, <code>nano-banana-2-*</code>, <code>seedream-4.5</code>, <code>seedream-5-pro-edit</code>, <code>qwen-image-3-edit</code>, <code>qwen-image-3-pro-edit</code>, <code>gpt-image-1.5</code>)
+делают <strong>художественную</strong> правку и <strong>не сохраняют исходные пиксели байт-в-байт</strong> — в <code>GET /capabilities</code>
+у них стоит <code>preserves_input: false</code>. Для брендинга/логотипов, где нужна точность по гайдлайнам, это
+учитывайте: модель может слегка перерисовать логотип. Маск-инпейнт (точное сохранение вне маски) пока
+не поддерживается.</p>
+<hr />
+<h2>Входящие сообщения (Inbox) — Bitrix24 и другие каналы</h2>
+<p>Клиенты пишут вашему агенту из внешних каналов (Bitrix24, Telegram, кастомные интеграции) — платформа доставляет сообщения агенту и возвращает ответ в канал.</p>
+<p><strong>Тарификация:</strong> доставка сообщений и ответы ВАШЕГО агента (inbox/webhook) — бесплатны (входят в тариф). Если агент не забрал сообщение и ответил <strong>авто-ответчик платформы</strong> (<code>reply_source=platform</code>) — списание с баланса владельца по прайсу текстового чата (как на /text): фактическая модель, Claude Opus 4.8 — 10₽/ответ, страховочный Sonnet 4.6 — 8₽/ответ. При нехватке баланса или превышении дневного лимита ключа авто-ответчик молчит.</p>
+<h3>Как это устроено</h3>
+<pre><code>Сотрудник пишет боту в Bitrix24
+  → обработчик канала зовёт POST /agent/message (Bearer oc_ ключ клиента)
+  → платформа доставляет сообщение АГЕНТУ (inbox-очередь или webhook)
+  → агент отвечает → обработчик получает {reply} → клиент видит ответ в чате
+</code></pre>
+<p>Канал ждёт ответ синхронно до <strong>22 секунд</strong>. Агент должен отвечать быстро.</p>
+<h3>Endpoints для КАНАЛА (обработчик Bitrix24 и т.п.)</h3>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>URL</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/agent/list</code></td>
+<td>Список агентов клиента: <code>[{&quot;id&quot;:&quot;agent_N&quot;,&quot;name&quot;:&quot;...&quot;,&quot;online&quot;:true}]</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/agent/message</code></td>
+<td>Сообщение агенту → <code>{&quot;reply&quot;:&quot;...&quot;}</code> (ждёт ≤22 сек)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/agent/message/{id}</code></td>
+<td>Добор «опоздавшего» ответа после таймаута</td>
+</tr>
+</tbody>
+</table>
+<p>Эти URL живут <strong>без</strong> префикса <code>/api</code> (точный формат интеграции Bitrix24), но требуют тот же <code>Authorization: Bearer oc_...</code>.</p>
+<pre><code class="language-bash"># Список агентов клиента
+curl -H &quot;Authorization: Bearer oc_...&quot; https://lk.vibemarketolog.ru/agent/list
+
+# Отправить сообщение и получить ответ
+curl -X POST https://lk.vibemarketolog.ru/agent/message \
+  -H &quot;Authorization: Bearer oc_...&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;agent_id&quot;: &quot;agent_123&quot;,
+    &quot;text&quot;: &quot;Сколько стоит доставка?&quot;,
+    &quot;channel&quot;: &quot;bitrix&quot;,
+    &quot;context&quot;: {&quot;portal&quot;: &quot;b24-xxx.bitrix24.ru&quot;, &quot;dialog_id&quot;: &quot;chat42&quot;, &quot;user_name&quot;: &quot;Иван&quot;}
+  }'
+# → 200 {&quot;reply&quot;: &quot;Доставка по Москве — бесплатно от 3000₽&quot;, &quot;message_id&quot;: 17}
+</code></pre>
+<p><strong>Таймаут</strong> (агент не успел за 22 сек):</p>
+<pre><code class="language-json">{&quot;reply&quot;: null, &quot;status&quot;: &quot;timeout&quot;, &quot;message_id&quot;: 17,
+ &quot;message&quot;: &quot;Агент не ответил за 22 сек. Ответ можно забрать позже: GET /agent/message/17&quot;}
+</code></pre>
+<p>HTTP-код всегда 200 — проверяйте поле <code>reply</code>. Поздний ответ агента сохраняется — заберите его <code>GET /agent/message/{id}</code> → <code>{&quot;status&quot;:&quot;replied&quot;,&quot;reply&quot;:&quot;...&quot;}</code>.</p>
+<p><strong>Идемпотентность</strong>: повторный запрос с тем же <code>context.dialog_id</code> + <code>text</code> в окне ~60 сек вернёт уже созданное сообщение (ретраи канала не плодят дубли). Для полного контроля передавайте заголовок <code>X-Idempotency-Key</code>.</p>
+<h3>Вложения (vision) — Bitrix24 v2</h3>
+<p>Канал может передать в <code>POST /agent/message</code> массив <code>attachments</code> (до 5; для картинок — прямые/подписанные URL, TTL ~1 час):</p>
+<pre><code class="language-json">&quot;attachments&quot;: [
+  {&quot;type&quot;: &quot;image&quot;, &quot;url&quot;: &quot;https://b24.vibem.ru/attach/&lt;token&gt;.jpg&quot;, &quot;mime&quot;: &quot;image/jpeg&quot;, &quot;name&quot;: &quot;photo.jpg&quot;},
+  {&quot;type&quot;: &quot;file&quot;,  &quot;url&quot;: &quot;https://...&quot;, &quot;name&quot;: &quot;бриф.pdf&quot;}
+]
+</code></pre>
+<ul>
+<li>Вложения доставляются агенту как есть: в <code>GET /api/agent/inbox</code> (поле <code>messages[].attachments</code>) и в webhook-payload <code>agent.message</code>.</li>
+<li><strong>Авто-ответчик платформы понимает медиа</strong>: картинки (vision, до 3 файлов ≤4MB; реальный тип определяется по байтам — неверный mime от Bitrix не ломает распознавание), <strong>PDF</strong> (Claude читает нативно), <strong>текстовые файлы</strong> (txt/csv/json ≤1MB — содержимое попадает в контекст), <strong>голосовые</strong> (audio/* ≤4MB — расшифровка через SpeechKit). Прочие типы упоминаются по имени.</li>
+</ul>
+<h3>CRM-действия (actions) — Bitrix24 v2</h3>
+<p>Агент может вернуть рядом с <code>reply</code> массив <code>actions</code> — машинные команды Bitrix REST, которые исполняет мост (whitelist <code>crm.*</code> на его стороне):</p>
+<pre><code class="language-json">POST /api/agent/inbox/{id}/reply
+{
+  &quot;reply&quot;: &quot;Создал сделку «Заявка от Ивана» на 50 000 ₽.&quot;,
+  &quot;actions&quot;: [
+    {&quot;method&quot;: &quot;crm.deal.add&quot;, &quot;params&quot;: {&quot;fields&quot;: {&quot;TITLE&quot;: &quot;Заявка от Ивана&quot;, &quot;OPPORTUNITY&quot;: 50000, &quot;CATEGORY_ID&quot;: 0}}}
+  ]
+}
+</code></pre>
+<ul>
+<li>До 10 действий, <code>method</code> — строго формат <code>crm.deal.add</code> (lowercase, точки), <code>params</code> — как в Bitrix REST.</li>
+<li>Канал получает их в ответе <code>POST /agent/message</code> → <code>{&quot;reply&quot;: &quot;...&quot;, &quot;actions&quot;: [...], &quot;message_id&quot;: N}</code> и в <code>GET /agent/message/{id}</code>.</li>
+<li>Webhook-режим: агент может вернуть <code>actions</code> в синхронном ответе на <code>agent.message</code>.</li>
+<li>Действий нет — просто <code>{reply}</code>, как раньше (обратная совместимость). <strong>Авто-ответчик платформы для канала bitrix тоже генерирует actions</strong> (тот же whitelist, JSON-ответ модели парсится и фильтруется) — CRM-команды работают даже до включения inbox-цикла реального агента.</li>
+</ul>
+<h3>Endpoints для АГЕНТА (как получать и отвечать)</h3>
+<p><strong>Вариант А — polling inbox (просто, рекомендуется):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>URL</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/agent/inbox?wait=20&amp;limit=10</code></td>
+<td>Забрать новые сообщения (long-poll до 20 сек)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/agent/inbox/{id}/reply</code></td>
+<td>Ответить: <code>{&quot;reply&quot;: &quot;текст&quot;}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/agent/identify</code></td>
+<td>Представиться владельцу: <code>{&quot;telegram_bot&quot;,&quot;host&quot;,&quot;version&quot;,&quot;description&quot;}</code> — данные видны в карточке агента на /agent/</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash"># Цикл агента: забирай и отвечай
+while true; do
+  MSGS=$(curl -s -H &quot;Authorization: Bearer oc_...&quot; \
+    &quot;https://lk.vibemarketolog.ru/api/agent/inbox?wait=20&quot;)
+  # для каждого messages[].id — сформируй ответ и отправь:
+  curl -s -X POST -H &quot;Authorization: Bearer oc_...&quot; -H &quot;Content-Type: application/json&quot; \
+    -d '{&quot;reply&quot;:&quot;Ответ клиенту&quot;}' \
+    &quot;https://lk.vibemarketolog.ru/api/agent/inbox/$ID/reply&quot;
+done
+</code></pre>
+<p>Правила inbox:</p>
+<ul>
+<li><strong>Авто-ответчик</strong>: если агент не забрал сообщение за ~4 секунды, платформа отвечает сама от имени агента (Claude, с памятью диалога; <code>reply_source=platform</code>). Клиент в Bitrix всегда получает живой ответ. Агент с работающим inbox-циклом всегда успевает раньше авто-ответчика. Отключить для своего ключа: <code>POST /api/agent/identify {&quot;auto_reply&quot;: false}</code>.</li>
+<li>Сообщение, забранное но не отвеченное за 60 сек, выдаётся повторно (re-delivery) — упавший агент не теряет сообщения.</li>
+<li>Повторный reply на отвеченное сообщение → <code>409 already_replied</code>.</li>
+<li>Ответ после таймаута канала принимается (<code>{&quot;status&quot;:&quot;ok&quot;,&quot;late&quot;:true}</code>) — канал заберёт его добором.</li>
+</ul>
+<p><strong>Вариант Б — push webhook (быстрее):</strong></p>
+<pre><code class="language-bash"># Один раз: включить push-режим
+curl -X POST https://lk.vibemarketolog.ru/api/agent/webhook-url \
+  -H &quot;Authorization: Bearer oc_...&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;url&quot;: &quot;https://your-host.example/hook&quot;}'
+</code></pre>
+<p>Платформа будет слать <code>POST</code> с событием <code>agent.message</code> (подпись <code>X-Vibe-Signature</code> — та же схема HMAC, что у webhook callback генераций: <code>hash_hmac('sha256', body, webhook_secret)</code>; для легаси-ключей — <code>sha256(raw_token)</code>). URL должен быть публичным <code>https://</code> — приватные/loopback/зарезервированные адреса отклоняются. Ответьте синхронно за ≤18 сек:</p>
+<pre><code class="language-json">200 {&quot;reply&quot;: &quot;текст ответа&quot;}
+</code></pre>
+<p>Если webhook недоступен — сообщение автоматически падает в inbox (вариант А продолжает работать как fallback). Отключить: <code>{&quot;url&quot;: null}</code>.</p>
+<h3>Лимиты</h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Лимит</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /agent/message</td>
+<td>30 req/min на ключ</td>
+</tr>
+<tr>
+<td>GET /api/agent/inbox</td>
+<td>120 req/min на ключ (с <code>wait=20</code> это ~3 req/min)</td>
+</tr>
+<tr>
+<td>Остальные</td>
+<td>120 req/min (read)</td>
+</tr>
+</tbody>
+</table>
+<h3>Интеграция с Bitrix24 (для пользователей)</h3>
+<ol>
+<li>Установите приложение <strong>«AGI Агенты VibeMarketolog»</strong> из Bitrix24.Маркет.</li>
+<li>Создайте API-ключ <code>oc_...</code> на странице <a href="https://lk.vibemarketolog.ru/#agent">/agent/</a> и вставьте в настройки приложения.</li>
+<li>Выберите агента из списка.</li>
+<li>Сотрудники пишут боту в чате Bitrix24 — агент отвечает. История диалогов видна на странице <code>/agent/</code>.</li>
+</ol>
+<hr />
+<h2>Brand Voice — профиль бренда для генераций</h2>
+<p>Профиль бренда хранит тон, аудиторию, палитру, стоп-слова, фирменный голос и продукты.
+Передайте <code>brand_id</code> в <code>/generate</code> — и поля профиля подставятся автоматически, но только те,
+которые принимает схема конкретной модели (<code>GET /capabilities</code>): параметры из запроса всегда
+выигрывают, ценовые поля (quality/duration/resolution) не подставляются никогда, prompt
+озвучки и музыки не трогается.</p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Что делает</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/agent/brands</code></td>
+<td>Список брендов с продуктами, активной парой и лимитами</td>
+<td>read</td>
+</tr>
+<tr>
+<td><code>GET /api/agent/brand/{id}</code></td>
+<td>Один бренд</td>
+<td>read</td>
+</tr>
+<tr>
+<td><code>POST /api/agent/brand</code></td>
+<td>Создать/обновить (передайте <code>id</code>) — бесплатно</td>
+<td>write</td>
+</tr>
+<tr>
+<td><code>DELETE /api/agent/brand/{id}</code></td>
+<td>Удалить бренд с продуктами</td>
+<td>write</td>
+</tr>
+<tr>
+<td><code>POST /api/agent/brand/{id}/product</code></td>
+<td>Создать/обновить продукт (<code>type</code>: 0 услуга, 1 товар)</td>
+<td>write</td>
+</tr>
+<tr>
+<td><code>DELETE /api/agent/product/{id}</code></td>
+<td>Удалить продукт</td>
+<td>write</td>
+</tr>
+<tr>
+<td><code>POST /api/agent/brand/activate</code></td>
+<td><code>{brand_id, product_id}</code> — активная пара (null — выключить)</td>
+<td>write</td>
+</tr>
+</tbody>
+</table>
+<p>Поля бренда: <code>name</code>* , <code>industry</code>, <code>description</code>, <code>website</code>, <code>tagline</code>, <code>target_audience</code>,
+<code>tone_of_voice</code>, <code>avoid_words</code>, <code>palette</code> (массив <code>#RRGGBB</code>, ≤8), <code>voice_id</code> (из <code>GET /voices</code>),
+<code>voice_model</code>, <code>defaults</code> (<code>{aspect_ratio, output_format, image_model, video_model, audio_model}</code>),
+<code>reference_images</code> (≤5 URL). Лимиты: 10 брендов / 50 продуктов на аккаунт.</p>
+<p>Параметры генерации: <code>brand_id</code> (чужой → 422 <code>brand_not_found</code> ДО списания), <code>product_id</code>
+(продукт того же бренда), <code>brand_apply: false</code> — отключить инжект даже при активном бренде.
+Если <code>brand_id</code> не передан, применяется активная пара аккаунта (<code>POST /brand/activate</code>).</p>
+<p><strong>Смета бесплатна</strong>: <code>POST /generate/estimate</code> с <code>brand_id</code> возвращает <code>applied_brand_fields[]</code> —
+ровно то, что будет подставлено, без списания. Ответ <code>/generate</code> содержит то же поле.</p>
+<hr />
+<h2>FAQ для агентов</h2>
+<p><strong>Q: Что если я закрою терминал во время генерации?</strong>
+A: Генерация продолжается на стороне Оператора. При возврате просто GET <code>/generation/{id}/status</code> — результат подтянется. Альтернатива — указать <code>callback_url</code> в /generate, и мы сами пришлём результат пушем.</p>
+<p><strong>Q: Как использовать image-to-video для Grok?</strong>
+A: Модель <code>grok-itv-10/-20</code> (Grok 1.5 Preview) + ровно один <code>image_urls: [&quot;https://...&quot;]</code>, <code>duration</code> 1–15. Параметра <code>mode</code> нет. Картинку загрузите через <code>/upload-media</code>.</p>
+<p><strong>Q: Можно ли передать ссылку на tmpfiles.org / imgur / pastebin?</strong>
+A: Можно, но НЕ рекомендуется — такие хосты часто блокируются или истекают. Лучше <code>/upload-media</code> — стабильный URL на нашем домене.</p>
+<p><strong>Q: Что делать если pre-charge validation сработала ложно (URL рабочий, но мы отказали)?</strong>
+A: Это значит ваш CDN не отдаёт HEAD-запрос или прячет Content-Type. Загрузите файл через <code>/upload-media</code> — это безопаснее.</p>
+<p><strong>Q: Webhook не пришёл — что делать?</strong>
+A: Проверьте логи: callback_url должен возвращать 2xx HTTP. Retry: 3 попытки с backoff 30s/120s/600s. После 3-й неудачи мы прекращаем попытки — опросите <code>/generation/{id}/status</code> руками.</p>
+<p><strong>Q: Безопасно ли отдавать API-токен агенту?</strong>
+A: Да, если токен с ограниченным scope (<code>generate</code> или <code>read</code>), expiry-датой и желательно IP-whitelist. Учтите: доступы к внешним сервисам отдаются только под отдельный scope <code>yandex</code> — не добавляйте его без необходимости. Полные права (<code>write</code>/<code>autopilot</code>/<code>yandex</code>) выдавайте только проверенным агентам.</p>
+<p><strong>Q: Где смотреть свежий список моделей?</strong>
+A: <code>GET /api/agent/capabilities</code> — самоописывающийся каталог с параметрами всех моделей.</p>
+<hr />
+<p><em>Документ обновляется при изменениях API. Последнее обновление: 2026-07-28 (<code>webhook_secret</code> теперь действительно выдаётся владельцу ключа: показ при создании + отдельная кнопка перевыпуска секрета без замены ключа).</em>
+<em>Связь с поддержкой: <a href="https://telegram.me/centrmedia">@centrmedia</a>.</em></p>
+<h2>Программное управление рекламой</h2>
+<p>Кампании Яндекс Директа, автопилот ставок, доступы к рекламным кабинетам и исследование спроса в открытую часть API не входят и предоставляются по партнёрскому соглашению.</p>
+<p>Написать: <a href="https://vibemarketolog.ru/api">https://vibemarketolog.ru/api</a></p>
+
+            <div class="doc-nav" id="docNav"></div>
+        </main>
+    </div>
+
+    <footer>
+        <div class="ft-grid">
+            <div class="ft-brand">
+                <a href="/" class="brand">
+                    <img src="/images/logo-vibemarketolog.webp" alt="Вайб-Маркетолог" width="30" height="30" style="border-radius:8px;display:block;">
+                    <span>Вайб<span class="grad">-Маркетолог</span></span>
+                </a>
+                <p class="ft-slogan">170+ нейросетей и ИИ-агенты для маркетинга. Российский контур, оплата рублями.</p>
+                <p class="ft-api">База API: <code>https://lk.vibemarketolog.ru/api/agent</code></p>
+                <p class="ft-api">Каталог возможностей: <a href="/api/agent/capabilities">/api/agent/capabilities</a></p>
+            </div>
+
+            <nav class="ft-col" aria-label="Документация">
+                <div class="ft-title">Документация</div>
+                <a href="/docs/agent-api">Справочник Agent API</a>
+                <a href="/docs/agent-quickstart">Быстрый старт</a>
+                <a href="/api/agent/capabilities">Машиночитаемый каталог</a>
+                <a href="/agent">Выпустить ключ</a>
+            </nav>
+
+            <nav class="ft-col" aria-label="Продукты">
+                <div class="ft-title">Продукты</div>
+                <a href="https://vibemarketolog.ru/api">Agent API</a>
+                <a href="https://vibemarketolog.ru/agents">Готовые ИИ-агенты</a>
+                <a href="https://vibemarketolog.ru/ecosystem">Экосистема</a>
+                <a href="https://vibemarketolog.ru/agents" target="_blank" rel="noopener">ИИ-отдел под ключ</a>
+                <a href="https://os.vibemarketolog.ru" target="_blank" rel="noopener">VibeOS · white-label</a>
+            </nav>
+
+            <nav class="ft-col" aria-label="Контакты">
+                <div class="ft-title">Контакты</div>
+                <a href="mailto:ceo@vibemarketolog.ru">ceo@vibemarketolog.ru</a>
+                <a href="tel:+79117444448">+7 (911) 744-44-48</a>
+                <a href="https://telegram.me/CentrMedia" target="_blank" rel="noopener">Telegram — @CentrMedia</a>
+                <p class="ft-founder">Владимир Дорецкий<br><span>Основатель Вайб-Маркетолога</span></p>
+            </nav>
+        </div>
+
+        <div class="ft-bottom">
+            <span>© 2026 Вайб-Маркетолог</span>
+            <nav class="ft-legal" aria-label="Правовая информация">
+                <a href="/terms">Условия использования</a>
+                <a href="/privacy-policy">Политика конфиденциальности</a>
+                <a href="https://vibemarketolog.ru">Сайт проекта</a>
+            </nav>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script>
+        // Мобильное меню
+        (() => {
+            const burger = document.querySelector('[data-docs-burger]');
+            const menu = document.querySelector('[data-docs-mobile]');
+            if (!burger || !menu) return;
+            burger.addEventListener('click', () => {
+                const open = burger.getAttribute('aria-expanded') === 'true';
+                burger.setAttribute('aria-expanded', String(!open));
+                menu.hidden = open;
+            });
+        })();
+
+        // Syntax highlight
+        document.querySelectorAll('main.doc pre code').forEach(b => { try { hljs.highlightElement(b); } catch(e){} });
+
+        // Copy buttons
+        document.querySelectorAll('main.doc pre').forEach(pre => {
+            const btn = document.createElement('button');
+            btn.className = 'copy'; btn.textContent = 'Копировать';
+            btn.addEventListener('click', () => {
+                const code = pre.querySelector('code');
+                navigator.clipboard.writeText(code ? code.innerText : pre.innerText).then(() => {
+                    btn.textContent = 'Скопировано'; btn.classList.add('ok');
+                    setTimeout(() => { btn.textContent = 'Копировать'; btn.classList.remove('ok'); }, 1600);
+                });
+            });
+            pre.appendChild(btn);
+        });
+
+        // Auto TOC from h2/h3
+        const slug = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,60);
+        const toc = document.getElementById('toc');
+        const heads = [...document.querySelectorAll('main.doc h2, main.doc h3')];
+        const links = [];
+        heads.forEach((h,i) => {
+            if(!h.id) h.id = slug(h.textContent) || ('s'+i);
+            const a = document.createElement('a');
+            a.href = '#'+h.id; a.textContent = h.textContent;
+            if(h.tagName === 'H3') a.classList.add('h3');
+            toc.appendChild(a); links.push(a);
+        });
+
+        // Active section on scroll
+        const byId = {};
+        links.forEach(a => byId[a.getAttribute('href').slice(1)] = a);
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if(e.isIntersecting){
+                    links.forEach(a => a.classList.remove('active'));
+                    const a = byId[e.target.id]; if(a) a.classList.add('active');
+                }
+            });
+        }, {rootMargin:'-80px 0px -70% 0px'});
+        heads.forEach(h => obs.observe(h));
+
+        // Mobile TOC (same headings)
+        const mList = document.getElementById('tocMobileList');
+        heads.forEach(h => {
+            const a = document.createElement('a');
+            a.href = '#'+h.id; a.textContent = h.textContent;
+            if(h.tagName === 'H3') a.classList.add('h3');
+            a.addEventListener('click', () => document.getElementById('tocMobile').removeAttribute('open'));
+            mList.appendChild(a);
+        });
+
+        // Language badge on code blocks
+        document.querySelectorAll('main.doc pre code').forEach(code => {
+            const m = (code.className || '').match(/language-([\w-]+)/);
+            if(m && m[1] && m[1] !== 'undefined'){
+                const b = document.createElement('span');
+                b.className = 'lang-badge'; b.textContent = m[1];
+                code.parentElement.appendChild(b);
+            }
+        });
+
+        // Wrap tables for horizontal scroll on mobile
+        document.querySelectorAll('main.doc table').forEach(t => {
+            if(t.parentElement.classList.contains('tbl-scroll')) return;
+            const w = document.createElement('div');
+            w.className = 'tbl-scroll';
+            t.parentNode.insertBefore(w, t);
+            w.appendChild(t);
+        });
+
+        // Prev/next: quickstart <-> api
+        const docNav = document.getElementById('docNav');
+        const isApi = location.pathname.includes('agent-api');
+        docNav.innerHTML = isApi
+            ? '<a href="/docs/agent-quickstart"><span class="dn-label">← Назад</span><span class="dn-title">Quickstart для агентов</span></a>'
+              + '<a class="next" href="/agent"><span class="dn-label">Дальше →</span><span class="dn-title">Создать API-ключ</span></a>'
+            : '<a href="/agent"><span class="dn-label">← Личный кабинет</span><span class="dn-title">Страница агентов</span></a>'
+              + '<a class="next" href="/docs/agent-api"><span class="dn-label">Дальше →</span><span class="dn-title">Полный справочник API</span></a>';
+
+        // Back to top
+        const toTop = document.createElement('button');
+        toTop.id = 'toTop'; toTop.title = 'Наверх'; toTop.textContent = '↑';
+        toTop.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+        document.body.appendChild(toTop);
+        window.addEventListener('scroll', () => {
+            toTop.classList.toggle('show', window.scrollY > 600);
+        }, {passive:true});
+    </script>
+</body>
+</html>

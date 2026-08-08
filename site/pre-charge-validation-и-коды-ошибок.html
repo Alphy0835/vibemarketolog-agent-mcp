@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-charge validation и коды ошибок · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html" class="active">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="pre-charge-validation-и-коды-ошибок">Pre-charge validation и коды ошибок</h1>
+<p>Все URL-поля (<code>image_urls</code>, <code>reference_image_urls</code>, <code>reference_video_urls</code>, <code>reference_audio_urls</code>, <code>first_frame_url</code>, <code>last_frame_url</code>, <code>character_image_url</code>, <code>reference_video_url</code>) проверяются HEAD-запросом <strong>до списания денег</strong>. Если хоть один URL недоступен — <code>HTTP 422</code>, баланс не тронут.</p>
+<blockquote><p>🔒 Все передаваемые нам URL (медиа, <code>callback_url</code>, webhook-URL) должны указывать на <strong>публичные</strong> хосты. Ссылки на приватные, loopback и зарезервированные адреса (<code>127.0.0.1</code>, <code>localhost</code>, <code>10.x</code>, <code>192.168.x</code>, <code>169.254.x</code>/облачная метадата, <code>::1</code> и т.п.) — а также редиректы на такие адреса — блокируются на стороне платформы.</p></blockquote>
+<h2 id="пример-отказа">Пример отказа</h2>
+<pre><code class="language-json">{
+  &quot;error&quot;: &quot;media_validation_failed&quot;,
+  &quot;field&quot;: &quot;image_urls&quot;,
+  &quot;url&quot;: &quot;https://tmpfiles.org/dl/...&quot;,
+  &quot;reason&quot;: &quot;unreachable&quot;,
+  &quot;detail&quot;: { &quot;ok&quot;: false, &quot;code&quot;: &quot;unreachable&quot;, &quot;http&quot;: 404 },
+  &quot;hint&quot;: &quot;Use POST /api/agent/upload-media to upload the file and get a stable URL.&quot;
+}</code></pre>
+<h2 id="единый-формат-ответа-об-ошибке">Единый формат ответа об ошибке</h2>
+<p>Любая ошибка публичного API приходит в одной схеме — её достаточно разобрать один раз:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;error&quot;,
+  &quot;error&quot;: &quot;validation_failed&quot;,
+  &quot;message&quot;: &quot;Поле model обязательно для заполнения. Всего ошибок в запросе: 2 — подробности в поле details.&quot;,
+  &quot;details&quot;: {
+    &quot;model&quot;: [&quot;Поле model обязательно для заполнения.&quot;],
+    &quot;type&quot;: [&quot;Выбранное значение для type некорректно.&quot;]
+  },
+  &quot;request_id&quot;: &quot;0f9c8b7a-2d41-4e6b-9c3a-1b5f7e2d8a04&quot;
+}</code></pre>
+<table><thead><tr><th>Поле</th><th>Всегда есть</th><th>Назначение</th></tr></thead><tbody>
+<tr><td><code>status</code></td><td>да</td><td>всегда <code>error</code> — можно ветвиться, не заглядывая в HTTP-код</td></tr>
+<tr><td><code>error</code></td><td>да</td><td>стабильный машинный код: по нему пишется логика клиента</td></tr>
+<tr><td><code>message</code></td><td>да</td><td>человекочитаемое объяснение на русском: что именно не так и что сделать</td></tr>
+<tr><td><code>details</code></td><td>нет</td><td>разбор по полям (для ошибок валидации)</td></tr>
+<tr><td><code>request_id</code></td><td>да</td><td>назовите его в обращении в поддержку — по нему находится ваш вызов в журнале</td></tr>
+</tbody></table>
+<p>Обратная совместимость: у ошибок валидации рядом с <code>details</code> остаётся прежний ключ <code>errors</code>,</p>
+<p>у <code>403 insufficient_scope</code> — прежние <code>required</code> и <code>granted</code>, у <code>402</code> — <code>required</code>/<code>balance</code>.</p>
+<p>Существующие интеграции ломать не нужно.</p>
+<h2 id="коды-ошибок">Коды ошибок</h2>
+<table><thead><tr><th>Код</th><th>HTTP</th><th>Описание</th></tr></thead><tbody>
+<tr><td><code>missing_token</code></td><td>401</td><td>Заголовок <code>Authorization: Bearer …</code> не передан</td></tr>
+<tr><td><code>invalid_token</code></td><td>401</td><td>Ключ недействителен, отозван или истёк</td></tr>
+<tr><td><code>insufficient_scope</code></td><td>403</td><td>У ключа нет нужного права; в <code>required</code> — какое именно</td></tr>
+<tr><td><code>ip_not_allowed</code></td><td>403</td><td>Адрес запроса не в списке разрешённых для ключа</td></tr>
+<tr><td><code>not_found</code></td><td>404</td><td>Метода нет либо объект не принадлежит владельцу ключа</td></tr>
+<tr><td><code>method_not_allowed</code></td><td>405</td><td>Метод вызывается другим HTTP-глаголом</td></tr>
+<tr><td><code>validation_failed</code></td><td>422</td><td>Поля запроса не прошли проверку; разбор — в <code>details</code></td></tr>
+<tr><td><code>media_validation_failed</code></td><td>422</td><td>URL недоступен / неверный content-type / превышен размер</td></tr>
+<tr><td><code>invalid_url</code></td><td>422</td><td>Переданная ссылка ведёт на внутренний или недоступный адрес</td></tr>
+<tr><td><code>unsupported_media_type</code></td><td>415</td><td>Mime не из allowed списка при <code>/upload-media</code></td></tr>
+<tr><td><code>file_too_large</code></td><td>413</td><td>Превышен размер при <code>/upload-media</code></td></tr>
+<tr><td><code>insufficient_balance</code></td><td>402</td><td>Не хватает рублей на балансе</td></tr>
+<tr><td><code>email_confirmation_required</code></td><td>402</td><td>Бонусными рублями платят только с подтверждённого адреса. Подтвердите почту в кабинете; ничего не списано (<code>charged: 0</code>)</td></tr>
+<tr><td><code>daily_spend_limit_exceeded</code></td><td>429</td><td>Дневной лимит трат ключа</td></tr>
+<tr><td><code>rate_limit_exceeded</code></td><td>429</td><td>Превышена частота запросов; в <code>retry_after</code> — через сколько секунд повторить</td></tr>
+<tr><td><code>already_running</code></td><td>429</td><td>Этот инструмент уже выполняется для вашего аккаунта</td></tr>
+<tr><td><code>key_cooling_down</code></td><td>429</td><td>Ключ на паузе: почти все запросы за последние минуты завершились ошибкой. В <code>retry_after</code> — сколько ждать. Причина всегда одна: клиент повторяет неудачный запрос без задержки</td></tr>
+<tr><td><code>model_not_supported</code></td><td>422</td><td>Название модели не распознано (обычно опечатка). Актуальный список — <code>GET /capabilities</code></td></tr>
+<tr><td><code>session_expired</code></td><td>419</td><td>Вы обратились к внутреннему эндпоинту кабинета, а не к публичному API. Публичные методы — только под префиксом <code>/api/agent/*</code></td></tr>
+<tr><td><code>generation_failed</code></td><td>502</td><td>Не удалось запустить генерацию; списание, если было, возвращено</td></tr>
+<tr><td><code>tool_failed</code> / <code>ai_unavailable</code></td><td>502</td><td>Инструмент или модель не отработали; средства возвращены</td></tr>
+<tr><td><code>wordstat_upstream_unavailable</code></td><td>503</td><td>Внешний сервис Wordstat недоступен, запросы к нему приостановлены. В <code>retry_after</code> — когда пробовать снова</td></tr>
+<tr><td><code>internal_error</code></td><td>500</td><td>Внутренняя ошибка; повторите позже, при повторении сообщите <code>request_id</code></td></tr>
+</tbody></table>
+<h2 id="повторы-запросов-обязательное-правило">Повторы запросов: обязательное правило</h2>
+<p>Любой ответ 429 и 503 содержит <code>retry_after</code> (и заголовок <code>Retry-After</code>) — ждите</p>
+<p>указанное время, не повторяйте раньше. Повтор без задержки приводит к <code>key_cooling_down</code>:</p>
+<p>если у ключа 80 % и больше ответов в пятиминутном окне — серверные сбои или отказы по</p>
+<p>лимиту (при 20+ обращениях), ключ уходит на паузу от 5 до 30 минут. Ошибки 4xx</p>
+<p>(валидация, права) на паузу не влияют — по ним можно спокойно исправлять запрос.</p>
+<p>Рабочая схема: пауза 1 с → 2 с → 4 с → 8 с, не больше 5 попыток, затем остановка и</p>
+<p>сообщение человеку. Для долгих операций опрашивайте статус не чаще раза в 10–20 с,</p>
+<p>а лучше подпишитесь на вебхук (<code>POST /webhook-url</code>) и не опрашивайте вовсе.</p>
+<p>Тексты ошибок сознательно не содержат внутренних подробностей (имён классов, таблиц,</p>
+<p>поставщиков моделей, путей файлов): для диагностики служит <code>request_id</code>.</p>
+<p>При ошибке status=error через polling/webhook — <code>error_message</code> содержит причину, <code>refunded=true</code> если деньги вернулись.</p>
+<hr></main>
+</div>
+</body>
+</html>

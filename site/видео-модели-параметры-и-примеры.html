@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Видео-модели — параметры и примеры · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html" class="active">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="видео-модели-параметры-и-примеры">Видео-модели — параметры и примеры</h1>
+<h2 id="image-to-video-правильное-поле-под-модель">⚠️ image-to-video: правильное поле под модель</h2>
+<p>Самая частая ошибка агентов — слать <code>image_input</code> для видео. **<code>image_input</code> существует только для</p>
+<p><code>type: image</code><strong> (nano-banana / gpt-image / seedream). Видео-модели его </strong>не читают** → вы получите</p>
+<p>чистый text-to-video, а деньги спишутся. Используйте поле из таблицы:</p>
+<table><thead><tr><th>Модель (<code>type: video</code>)</th><th>Как подать исходную картинку</th></tr></thead><tbody>
+<tr><td><code>veo3_fast</code> / <code>veo3.1</code> / <code>veo3</code></td><td><code>image_urls: [&quot;...&quot;]</code> + <code>generation_type: &quot;image-to-video&quot;</code></td></tr>
+<tr><td><code>kling-3.0-std</code> / <code>kling-3.0-pro</code></td><td><code>image_urls: [&quot;...&quot;]</code></td></tr>
+<tr><td><code>seedance-2</code> / <code>seedance-2-fast</code> / <code>seedance-2-mini</code></td><td><code>first_frame_url: &quot;...&quot;</code> (опц. <code>last_frame_url</code>), либо <code>reference_image_urls: [&quot;...&quot;]</code></td></tr>
+<tr><td><code>minimax-h3</code></td><td><code>reference_image_urls: [&quot;...&quot;]</code> + <code>h3_mode: &quot;image&quot;</code> (1-я картинка — первый кадр, 2-я — последний)</td></tr>
+<tr><td><code>pixverse-v6</code></td><td><code>image_urls: [&quot;...&quot;]</code> (ровно 1 шт., <code>pv_mode: &quot;image&quot;</code>); переход между кадрами — <code>first_frame_image_url</code> + <code>last_frame_image_url</code>; сцена по референсам — <code>image_references: [...]</code></td></tr>
+<tr><td><code>grok-itv-10/20</code></td><td><code>image_urls: [&quot;...&quot;]</code> (ровно 1 шт., Grok 1.5) ⚠️ это <strong>отдельные</strong> модели от <code>grok-ttv-*</code></td></tr>
+<tr><td><code>motion-control-720p/1080p</code></td><td><code>character_image_url</code> + <code>reference_video_url</code></td></tr>
+<tr><td><code>omnihuman-1-5</code></td><td><code>image_url: &quot;...&quot;</code> + <code>audio_url: &quot;...&quot;</code> (оживление фото — не <code>image_urls</code>!)</td></tr>
+<tr><td><code>volcengine-lipsync</code></td><td><code>video_url: &quot;...&quot;</code> + <code>audio_url: &quot;...&quot;</code> (пересинхрон губ готового видео)</td></tr>
+</tbody></table>
+<blockquote><p>Не уверены, какое поле принимает модель? Сделайте <code>GET /capabilities</code> (<code>required</code>/<code>optional</code> по</p>
+<p>каждой модели) или <code>POST /generate/estimate</code> с <code>strict=true</code> — он покажет <code>rejected</code> поля без списания.</p></blockquote>
+<h2 id="grok-imagine-15-ttv-itv-xai">Grok Imagine 1.5 — TTV / ITV (xAI)</h2>
+<p>Единый движок <code>grok-imagine-video-1-5-preview</code>. Обе модели: <code>duration</code> <strong>1–15 сек</strong>, <code>resolution</code> <code>480p</code>/<code>720p</code>,</p>
+<p>параметра <code>mode</code> <strong>нет</strong> (контент-фильтр включён по умолчанию). Самый доступный способ сделать видео.</p>
+<ul>
+<li><strong>TTV (text-to-video)</strong> — <code>grok-ttv-*</code>, только <code>prompt</code>.</li>
+<li><strong>ITV (image-to-video)</strong> — <code>grok-itv-*</code>: <strong>обязательно ровно 1 <code>image_urls</code></strong> (оживление вашей картинки).</li>
+</ul>
+<pre><code class="language-bash"># Текст → видео, 10 секунд
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;grok-ttv-10&quot;,
+    &quot;prompt&quot;: &quot;cinematic shot of a fox jumping in autumn forest, golden hour&quot;,
+    &quot;duration&quot;: 10,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }&#x27;
+
+# Картинка → видео (image-to-video, до 15 сек)
+# Шаг 1 — загружаем картинку
+curl -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@hero.png&quot;
+# → { &quot;url&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/123/2026-05-11/.../hero.png&quot; }
+
+# Шаг 2 — запускаем grok-itv-10 с image_urls (ровно 1)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;grok-itv-10&quot;,
+    &quot;prompt&quot;: &quot;camera slowly zooms into product, light flicker&quot;,
+    &quot;image_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;],
+    &quot;duration&quot;: 10,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }&#x27;</code></pre>
+<p><strong>Тиры по длительности:</strong> <code>grok-ttv-10/-20</code>, <code>grok-itv-10/-20</code> (обе до 15 сек; <code>-30</code> устарел — длительность клампится до 15).</p>
+<p><strong>Форматы (aspect_ratio):</strong> <code>auto</code>, <code>1:1</code>, <code>16:9</code>, <code>9:16</code>, <code>3:2</code>, <code>2:3</code>.</p>
+<p><strong>Расширение / апскейл:</strong> <code>grok-extend</code> (<code>ref_task_id</code>, <code>extend_at</code>, <code>extend_times</code>), <code>grok-upscale</code> (<code>ref_task_id</code>).</p>
+<h2 id="veo-3x-google">Veo 3.x (Google)</h2>
+<p>Кинематографическое качество, до 8 сек, нативный звук, до 1080p.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;veo3_fast&quot;,
+    &quot;prompt&quot;: &quot;morning fog rolling over a mountain lake, drone shot&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;generate_audio&quot;: true
+  }&#x27;
+
+# Image-to-video режим:
+# Передайте image_urls + generation_type=image-to-video</code></pre>
+<h2 id="seedance-20-fast-bytedance">Seedance 2.0 / Fast (ByteDance)</h2>
+<p>Cinematic-видео, 4-15 сек, до 9 reference images, до 3 reference videos / audio, <strong>first_frame_url</strong> и <strong>last_frame_url</strong> для image-to-video.</p>
+<pre><code class="language-bash"># Text-to-video, 9:16 для рилсов, Quality 1080p
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2&quot;,
+    &quot;prompt&quot;: &quot;stylish young woman walking through neon-lit Tokyo street at night, slow motion&quot;,
+    &quot;aspect_ratio&quot;: &quot;9:16&quot;,
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;1080p&quot;,
+    &quot;generate_audio&quot;: true
+  }&#x27;
+
+# Image-to-video через first_frame_url
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2-fast&quot;,
+    &quot;prompt&quot;: &quot;the model starts walking towards the camera, smiles&quot;,
+    &quot;first_frame_url&quot;: &quot;https://lk.vibemarketolog.ru/uploads/agent/...&quot;,
+    &quot;duration&quot;: 5,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;aspect_ratio&quot;: &quot;9:16&quot;
+  }&#x27;
+
+# С референсами (стиль / звук / движение)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2&quot;,
+    &quot;prompt&quot;: &quot;...&quot;,
+    &quot;reference_image_urls&quot;: [&quot;https://.../ref1.png&quot;, &quot;https://.../ref2.png&quot;],
+    &quot;reference_audio_urls&quot;: [&quot;https://.../voice.mp3&quot;],
+    &quot;duration&quot;: 10
+  }&#x27;</code></pre>
+<p><strong>Ограничения:</strong> prompt до 20000 chars, duration 4-15с, max 9 reference images, max 3 reference videos (общая длина ≤15с), max 3 reference audio (общая длина ≤15с).</p>
+<h2 id="seedance-2-mini-bytedance">Seedance 2 Mini (ByteDance)</h2>
+<p>Бюджетный тир Seedance с <strong>посекундной оплатой</strong> — самый дешёвый способ получить видео от ByteDance.</p>
+<p>Те же функции, что у Seedance 2.0 (референсы фото/видео/аудио, AI-звук, веб-поиск, first/last frame),</p>
+<p>но <code>resolution</code> только <code>480p</code>/<code>720p</code> (без 1080p). <code>duration</code> 4–15с. Модель: <code>seedance-2-mini</code>.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;seedance-2-mini&quot;,
+    &quot;prompt&quot;: &quot;first-person kitchen baking vlog, hands only, warm morning light&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;generate_audio&quot;: true
+  }&#x27;</code></pre>
+<p><strong>Форматы:</strong> <code>16:9</code>, <code>4:3</code>, <code>1:1</code>, <code>3:4</code>, <code>9:16</code>, <code>21:9</code>. Остальные лимиты — как у Seedance 2.0.</p>
+<h2 id="minimax-h3-hailuo-03-2k-со-встроенным-звуком">MiniMax H3 (Hailuo 03) — 2K со встроенным звуком</h2>
+<p>Флагман MiniMax: видео <strong>2560×1440 со встроенной стереодорожкой</strong> — звук генерируется вместе с</p>
+<p>картинкой в одном проходе, отдельная озвучка не нужна. Длительность 4–15 с, <code>prompt</code> до 7000 знаков.</p>
+<p>Модель: <code>minimax-h3</code>.</p>
+<p><strong>Биллинг: per-second, 37 ₽/сек.</strong> Полная формула провайдера:</p>
+<pre><code>цена = 37 ₽ × (длительность результата + длительность ВХОДНОГО видео) + 11 ₽ × (изображений сверх 5)</code></pre>
+<p>Аудио-референсы бесплатны. Точную сумму до списания всегда отдаёт <code>POST /generate/estimate</code>.</p>
+<p><strong>Три режима — параметр <code>h3_mode</code>:</strong></p>
+<table><thead><tr><th><code>h3_mode</code></th><th>Что делает</th><th>Что требует</th></tr></thead><tbody>
+<tr><td><code>text</code> (по умолчанию)</td><td>видео целиком по описанию</td><td><code>prompt</code> + <code>aspect_ratio</code></td></tr>
+<tr><td><code>image</code></td><td>оживление опорных кадров: 1-я картинка — начало, 2-я — финал</td><td><code>reference_image_urls</code> (1–2). <code>aspect_ratio</code> игнорируется — пропорции берутся из кадра</td></tr>
+<tr><td><code>reference</code></td><td>мультимодальная сборка: камера с одного источника, герой со второго, голос из третьего</td><td>минимум одно из <code>reference_image_urls</code> / <code>reference_video_urls</code></td></tr>
+</tbody></table>
+<p>Режим определяется по фактическому составу входов, а не только по слову клиента: если прислать видео</p>
+<p>или аудио, запрос уйдёт как <code>reference</code>, даже когда в <code>h3_mode</code> указан <code>text</code> — присланные файлы не</p>
+<p>выбрасываются молча.</p>
+<pre><code class="language-bash"># Режим reference: движение камеры из видео, персонаж из фото, голос из аудио
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;minimax-h3&quot;,
+    &quot;h3_mode&quot;: &quot;reference&quot;,
+    &quot;prompt&quot;: &quot;Возьми движение камеры из Видео 1, персонажа из Изображения 2, голос из Аудио 3&quot;,
+    &quot;reference_video_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/.../camera.mp4&quot;],
+    &quot;reference_image_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/.../hero.jpg&quot;],
+    &quot;reference_audio_urls&quot;: [&quot;https://lk.vibemarketolog.ru/uploads/agent/.../voice.mp3&quot;],
+    &quot;duration&quot;: 10,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;
+  }&#x27;</code></pre>
+<p><strong>Форматы:</strong> <code>21:9</code>, <code>16:9</code>, <code>4:3</code>, <code>1:1</code>, <code>3:4</code>, <code>9:16</code>, а в режиме <code>reference</code> ещё и <code>adaptive</code></p>
+<p>(пропорции исходника).</p>
+<p><strong>Ограничения и подводные камни:</strong></p>
+<ul>
+<li><code>prompt</code> до 7000 знаков — длиннее отклоняется ДО списания.</li>
+<li>До 9 изображений, до 3 видео, до 3 аудио в одном запросе. Первые 5 изображений бесплатны.</li>
+<li><strong>Видео-референс должен быть загружен через <code>POST /api/agent/upload-media</code>.</strong> Ссылку на чужой</li>
+</ul>
+<p>домен модель не примет: его длительность нельзя измерить, а она входит в цену, поэтому такой</p>
+<p>запрос отклоняется с <code>IncompatibleParams</code> до списания.</p>
+<ul>
+<li>Суммарная длина видео-референсов — не больше 60 секунд.</li>
+<li><code>reference_audio_urls</code> не работает в одиночку: рядом должно быть изображение или видео.</li>
+<li>Точную стоимость с учётом входного видео и лишних картинок возвращает <code>POST /generate/estimate</code>.</li>
+</ul>
+<h2 id="pixverse-v6-пять-режимов-и-самый-дешёвый-тариф-каталога">PixVerse V6 — пять режимов и самый дешёвый тариф каталога</h2>
+<p>Секунда видео <strong>от 4 ₽</strong> — самая доступная видео-модель API. Звук генерируется вместе с картинкой</p>
+<p>(<code>generate_audio: true</code>), длительность 3–15 с, <code>prompt</code> до 5000 знаков, разрешение <code>360p</code> / <code>540p</code> /</p>
+<p><code>720p</code> / <code>1080p</code>. Модель: <code>pixverse-v6</code>.</p>
+<p><strong>Биллинг: per-second, тариф — пара «разрешение + звук»:</strong></p>
+<table><thead><tr><th>Разрешение</th><th>Без звука</th><th>Со звуком</th></tr></thead><tbody>
+<tr><td><code>360p</code></td><td>4 ₽/сек</td><td>6 ₽/сек</td></tr>
+<tr><td><code>540p</code></td><td>6 ₽/сек</td><td>8 ₽/сек</td></tr>
+<tr><td><code>720p</code></td><td>8 ₽/сек</td><td>10 ₽/сек</td></tr>
+<tr><td><code>1080p</code></td><td>15 ₽/сек</td><td>19 ₽/сек</td></tr>
+</tbody></table>
+<p>Цена = тариф × <code>duration</code>. Режим на цену не влияет: <code>extend</code> оплачивает только запрошенные секунды</p>
+<p>продолжения, а не длину исходника. Точную сумму до списания отдаёт <code>POST /generate/estimate</code>.</p>
+<p><strong>Пять режимов — параметр <code>pv_mode</code>:</strong></p>
+<table><thead><tr><th><code>pv_mode</code></th><th>Что делает</th><th>Что требует</th></tr></thead><tbody>
+<tr><td><code>text</code> (по умолчанию)</td><td>ролик целиком по описанию</td><td><code>prompt</code> + <code>aspect_ratio</code></td></tr>
+<tr><td><code>image</code></td><td>оживление одного фото</td><td><code>image_urls</code> — <strong>ровно 1 шт.</strong> (второе изображение провайдер примет только с <code>template_id</code>)</td></tr>
+<tr><td><code>transition</code></td><td>готовый переход между двумя кадрами</td><td><code>first_frame_image_url</code> + <code>last_frame_image_url</code></td></tr>
+<tr><td><code>reference</code></td><td>сцена по референсам с именами</td><td><code>image_references</code> — 1–7 ссылок</td></tr>
+<tr><td><code>extend</code></td><td>продление готового ролика</td><td><code>video_url</code> <strong>или</strong> <code>parent_task_id</code> своей завершённой генерации <code>pixverse-v6</code></td></tr>
+</tbody></table>
+<p><code>pv_mode</code> можно не указывать — режим выводится из фактического состава входов. <code>aspect_ratio</code></p>
+<p>(<code>16:9</code>, <code>4:3</code>, <code>1:1</code>, <code>3:4</code>, <code>9:16</code>, <code>2:3</code>, <code>3:2</code>, <code>21:9</code>) применяется только в <code>text</code> и <code>reference</code>:</p>
+<p>в остальных режимах пропорции берутся из исходника.</p>
+<pre><code class="language-bash"># Сцена по референсам: имена Image1…Image7 присваиваются автоматически по порядку
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;pixverse-v6&quot;,
+    &quot;pv_mode&quot;: &quot;reference&quot;,
+    &quot;prompt&quot;: &quot;Персонаж с @Image1 берёт товар с @Image2 и улыбается в камеру&quot;,
+    &quot;image_references&quot;: [
+      &quot;https://lk.vibemarketolog.ru/uploads/agent/.../hero.jpg&quot;,
+      &quot;https://lk.vibemarketolog.ru/uploads/agent/.../product.jpg&quot;
+    ],
+    &quot;duration&quot;: 8,
+    &quot;resolution&quot;: &quot;720p&quot;,
+    &quot;generate_audio&quot;: true,
+    &quot;aspect_ratio&quot;: &quot;9:16&quot;
+  }&#x27;</code></pre>
+<p><strong>Ограничения и подводные камни:</strong></p>
+<ul>
+<li><strong>Референсы адресуются из промпта как <code>@Image1</code>, <code>@Image2</code>…</strong> Имена присваиваются по порядку</li>
+</ul>
+<p>массива автоматически; ссылка на несуществующий номер просто игнорируется моделью.</p>
+<ul>
+<li>В <code>image</code> уходит <strong>только первая</strong> картинка: с несколькими провайдер требует <code>template_id</code></li>
+</ul>
+<p>(каталога шаблонов у нас нет) и отвечает ошибкой.</p>
+<ul>
+<li><code>extend</code> по <code>parent_task_id</code> работает <strong>только со своей</strong> завершённой генерацией <code>pixverse-v6</code> —</li>
+</ul>
+<p>чужой <code>task_id</code> отклоняется до списания. Для чужого или внешнего видео используйте <code>video_url</code></p>
+<p>файла, загруженного через <code>POST /api/agent/upload-media</code>.</p>
+<ul>
+<li><code>multi_clip: true</code> (мультисцена) доступен только в <code>text</code> и <code>image</code> — в остальных режимах поле</li>
+</ul>
+<p>не отправляется провайдеру.</p>
+<ul>
+<li><code>pv_seed</code> (0–2147483647) фиксирует результат; в <code>transition</code> и <code>extend</code> seed отправляется всегда,</li>
+</ul>
+<p>без него провайдер принимает задачу и роняет её.</p>
+<ul>
+<li>Лишние для режима поля отбрасываются до отправки: провайдер отвечает 422 на поле не из своего</li>
+</ul>
+<p>контракта, а деньги к этому моменту уже списаны.</p>
+<h2 id="kling-30-motion-control">Kling 3.0 Motion Control</h2>
+<p>Перенос движений с reference-видео на загруженного персонажа (танцы / жесты / мимика). Сохраняет черты лица и идентичность героя из фото.</p>
+<p><strong>Биллинг: per-second.</strong> Цена = <code>ceil(video_duration) × per_sec</code> ₽, где <code>video_duration</code> ограничен 3–30 секундами.</p>
+<ul>
+<li><code>motion-control-720p</code> — <strong>15 ₽/сек</strong> (мин 45 ₽, макс 450 ₽)</li>
+<li><code>motion-control-1080p</code> — <strong>22 ₽/сек</strong> (мин 66 ₽, макс 660 ₽)</li>
+</ul>
+<p><strong>Ограничения:</strong></p>
+<ul>
+<li>Reference video: 3–30 сек, <strong>MP4/MOV</strong>, ≤50 MB на upload, aspect 2:5–5:2.</li>
+<li>Character image: JPEG/PNG, &gt;300px, aspect 2:5–5:2, <strong>чёткий портрет</strong> (голова + плечи).</li>
+<li><code>character_orientation=&quot;image&quot;</code> требует видео ≤10 сек. На сервере жёсткая валидация — при <code>&gt;10s</code> вернётся 422.</li>
+<li><code>character_orientation=&quot;video&quot;</code> — до 30 сек (рекомендуется по умолчанию).</li>
+</ul>
+<pre><code class="language-bash"># Шаг 1 — загружаем фото персонажа
+IMG_URL=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@character.png&quot; | jq -r .url)
+
+# Шаг 2 — загружаем reference-видео с движением (бэкенд ffprobe вернёт duration)
+RESP=$(curl -s -X POST https://lk.vibemarketolog.ru/api/agent/upload-media \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -F &quot;file=@dance_reference.mp4&quot;)
+VID_URL=$(echo &quot;$RESP&quot; | jq -r .url)
+DUR=$(echo &quot;$RESP&quot; | jq -r .duration)   # например 13.23
+
+# Шаг 3 — запускаем (по умолчанию orient=video — переносит позу/повороты из видео)
+curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{
+    \&quot;type\&quot;: \&quot;video\&quot;,
+    \&quot;model\&quot;: \&quot;motion-control-720p\&quot;,
+    \&quot;character_image_url\&quot;: \&quot;$IMG_URL\&quot;,
+    \&quot;reference_video_url\&quot;: \&quot;$VID_URL\&quot;,
+    \&quot;character_orientation\&quot;: \&quot;video\&quot;,
+    \&quot;video_duration\&quot;: $DUR,
+    \&quot;prompt\&quot;: \&quot;smooth dance moves, cinematic lighting\&quot;
+  }&quot;</code></pre>
+<p><strong>Параметры:</strong></p>
+<table><thead><tr><th>Поле</th><th>Тип</th><th>Обязат.</th><th>Описание</th></tr></thead><tbody>
+<tr><td><code>character_image_url</code></td><td>url</td><td>✅</td><td>Фото персонажа (whose face/identity to use)</td></tr>
+<tr><td><code>reference_video_url</code></td><td>url</td><td>✅</td><td>Видео-донор движений</td></tr>
+<tr><td><code>character_orientation</code></td><td>enum</td><td>—</td><td><code>video</code> (default, до 30s видео) или <code>image</code> (до 10s видео)</td></tr>
+<tr><td><code>video_duration</code></td><td>float</td><td>—</td><td>Длительность видео в секундах. Если не передан — backend сам через ffprobe выяснит. Влияет на биллинг</td></tr>
+<tr><td><code>prompt</code></td><td>string</td><td>—</td><td>Текстовая подсказка, до 2500 chars</td></tr>
+<tr><td><code>model</code></td><td>enum</td><td>✅</td><td><code>motion-control-720p</code> или <code>motion-control-1080p</code></td></tr>
+</tbody></table>
+<p><strong>Что НЕ передавать:</strong> поле <code>background_source</code> (input_video/input_image) — Оператор (Kling 3.0 prod-прокси) его игнорирует, удалено из API ещё в мае 2026.</p>
+<h2 id="kling-30-std-pro">Kling 3.0 (std / pro)</h2>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;kling-3.0-pro&quot;,
+    &quot;prompt&quot;: &quot;...&quot;,
+    &quot;aspect_ratio&quot;: &quot;16:9&quot;,
+    &quot;image_urls&quot;: [&quot;https://.../start.png&quot;],
+    &quot;duration&quot;: 5,
+    &quot;sound&quot;: true
+  }&#x27;</code></pre>
+<h2 id="veed-avatar">VEED Avatar</h2>
+<p>Говорящая голова из текста.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;veed-avatar&quot;,
+    &quot;avatar_id&quot;: &quot;anna_pro&quot;,
+    &quot;script&quot;: &quot;Привет! Расскажу про новинку нашего магазина.&quot;,
+    &quot;language&quot;: &quot;ru&quot;,
+    &quot;prompt&quot;: &quot;AI avatar speech&quot;
+  }&#x27;</code></pre>
+<h2 id="topview-url-to-video">TopView URL-to-Video</h2>
+<p>Вставка URL продукта → AI создаёт рекламный ролик.</p>
+<pre><code class="language-bash">curl -X POST https://lk.vibemarketolog.ru/api/agent/generate \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;type&quot;: &quot;video&quot;,
+    &quot;model&quot;: &quot;topview-url-video&quot;,
+    &quot;source_url&quot;: &quot;https://example.com/product&quot;,
+    &quot;video_length&quot;: 30,
+    &quot;language&quot;: &quot;ru&quot;,
+    &quot;prompt&quot;: &quot;promo video&quot;
+  }&#x27;</code></pre>
+<p><strong>Особенность:</strong> превью-фаза бесплатна. HD-рендер оплачивается отдельно при подтверждении.</p>
+<hr></main>
+</div>
+</body>
+</html>

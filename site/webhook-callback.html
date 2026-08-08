@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhook callback · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html" class="active">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="webhook-callback">Webhook callback</h1>
+<p>Передайте <code>callback_url</code> в <code>POST /generate</code> — мы пришлём результат сами, как только генерация завершится. Не нужно поллить.</p>
+<h2 id="когда-отправляется">Когда отправляется</h2>
+<ul>
+<li><code>generation.complete</code> — успешно</li>
+<li><code>generation.error</code> — ошибка (с автоматическим refund при <code>cost_rub &gt; 0</code>)</li>
+</ul>
+<h2 id="доставка">Доставка</h2>
+<ul>
+<li>POST на ваш URL с JSON body</li>
+<li>Retry: 3 попытки, backoff 30s / 120s / 600s</li>
+<li>Timeout: 30 секунд</li>
+<li>Считается успешным любой HTTP 2xx ответ</li>
+</ul>
+<h2 id="headers">Headers</h2>
+<table><thead><tr><th>Header</th><th>Значение</th></tr></thead><tbody>
+<tr><td><code>Content-Type</code></td><td><code>application/json</code></td></tr>
+<tr><td><code>User-Agent</code></td><td><code>VibeMarketolog-Webhook/1.0</code></td></tr>
+<tr><td><code>X-Vibe-Event</code></td><td><code>generation.complete</code> | <code>generation.error</code></td></tr>
+<tr><td><code>X-Vibe-Signature</code></td><td>HMAC-SHA256 от body (см. ниже)</td></tr>
+<tr><td><code>X-Vibe-Token-Id</code></td><td>ID вашего API-токена</td></tr>
+<tr><td><code>X-Vibe-Generation</code></td><td><code>generation_id</code></td></tr>
+</tbody></table>
+<h2 id="тело">Тело</h2>
+<pre><code class="language-json">{
+  &quot;event&quot;: &quot;generation.complete&quot;,
+  &quot;generation_id&quot;: 5811,
+  &quot;task_id&quot;: &quot;task_xxx&quot;,
+  &quot;type&quot;: &quot;video&quot;,
+  &quot;model&quot;: &quot;grok-itv-10&quot;,
+  &quot;status&quot;: &quot;complete&quot;,
+  &quot;result_url&quot;: &quot;https://...&quot;,
+  &quot;result_urls&quot;: [&quot;https://...&quot;],
+  &quot;cost&quot;: 196.0,
+  &quot;error_message&quot;: null,
+  &quot;refunded&quot;: false,
+  &quot;created_at&quot;: &quot;2026-05-11T01:50:34+00:00&quot;,
+  &quot;completed_at&quot;: &quot;2026-05-11T01:54:12+00:00&quot;,
+  &quot;attempt&quot;: 1
+}</code></pre>
+<h2 id="верификация-подписи">Верификация подписи</h2>
+<p>Подпись считается так:</p>
+<pre><code>secret    = ваш webhook_secret        (выдан один раз при создании ключа)
+signature = hmac_sha256(request_body, secret)</code></pre>
+<p><strong>Легаси-токены</strong> (созданные до 2026-07-09, без выделенного <code>webhook_secret</code>) подписываются</p>
+<p>по старой схеме <code>secret = sha256(your_raw_api_token)</code>. Какая схема у вашего ключа — покажет</p>
+<p><code>POST /webhook-test</code> (поле <code>secret_formula</code>).</p>
+<p><strong>Не сохранили секрет или ключ старый?</strong> Кабинет → «API-ключи» → кнопка с круговой стрелкой</p>
+<p>у нужного ключа. Секрет перевыпускается отдельно от ключа доступа: агент продолжает работать,</p>
+<p>меняется только значение для проверки подписи. Показывается один раз, прежний умирает сразу —</p>
+<p>обновите его в конфиге обработчика вебхуков.</p>
+<p>Пример Python (новая схема):</p>
+<pre><code class="language-python">import hmac, hashlib
+
+def verify(body_bytes: bytes, webhook_secret: str, header_signature: str) -&gt; bool:
+    expected = hmac.new(webhook_secret.encode(), body_bytes, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header_signature)</code></pre>
+<p>Пример Node.js (новая схема):</p>
+<pre><code class="language-js">const crypto = require(&#x27;crypto&#x27;);
+
+function verify(rawBody, webhookSecret, headerSignature) {
+  const expected = crypto.createHmac(&#x27;sha256&#x27;, webhookSecret).update(rawBody).digest(&#x27;hex&#x27;);
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(headerSignature));
+}</code></pre>
+<p>Для легаси-ключа замените <code>webhook_secret</code> на <code>sha256(raw_token)</code> (hex).</p>
+<p><strong>Важно:</strong> проверяйте подпись на raw bytes тела ДО парсинга JSON.</p>
+<hr></main>
+</div>
+</body>
+</html>

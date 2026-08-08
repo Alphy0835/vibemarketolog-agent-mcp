@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Входящие сообщения (Inbox) — Bitrix24 и другие каналы · Agent API wiki</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --text: #1f2328; --muted: #5b6470;
+  --border: #e4e0d8; --accent: #715a3a; --code-bg: #f1efe9; --link: #6b4f2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181b; --panel: #1e2024; --text: #e7e3da; --muted: #9aa0a6;
+    --border: #33352f; --accent: #cbb489; --code-bg: #24261f; --link: #d9c294; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, Segoe UI, Roboto, sans-serif; }
+.layout { display: flex; min-height: 100vh; max-width: 1100px; margin: 0 auto; }
+nav.sidebar { width: 260px; flex-shrink: 0; padding: 24px 16px; border-right: 1px solid var(--border);
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+nav.sidebar a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--muted);
+  text-decoration: none; font-size: 13.5px; }
+nav.sidebar a:hover { background: var(--code-bg); color: var(--text); }
+nav.sidebar a.active { background: var(--code-bg); color: var(--accent); font-weight: 600; }
+nav.sidebar .brand { font-weight: 700; color: var(--text); margin-bottom: 16px; display: block; }
+main { flex: 1; padding: 32px 40px; max-width: 760px; }
+h1, h2, h3, h4 { line-height: 1.3; }
+h1 { font-size: 26px; } h2 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 40px; }
+h3 { font-size: 16px; color: var(--accent); }
+a { color: var(--link); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13.5px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+blockquote { border-left: 3px solid var(--border); margin: 12px 0; padding: 2px 16px; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar"><a class="brand" href="index.html">Agent API — вики</a><a href="аутентификация.html">Аутентификация</a>
+<a href="mcp-подключение-в-claude-и-chatgpt.html">MCP: подключение в Claude и ChatGPT</a>
+<a href="лимиты-и-скоупы.html">Лимиты и скоупы</a>
+<a href="endpoint-reference.html">Endpoint reference</a>
+<a href="генерация-общая-модель.html">Генерация: общая модель</a>
+<a href="видео-модели-параметры-и-примеры.html">Видео-модели — параметры и примеры</a>
+<a href="текстовые-модели-typetext.html">Текстовые модели (type=text)</a>
+<a href="изображения-звук-музыка.html">Изображения / звук / музыка</a>
+<a href="upload-media.html">Upload media</a>
+<a href="webhook-callback.html">Webhook callback</a>
+<a href="pre-charge-validation-и-коды-ошибок.html">Pre-charge validation и коды ошибок</a>
+<a href="strict-mode-защита-от-лишних-списаний.html">Strict-mode — защита от лишних списаний</a>
+<a href="dry-run-post-generateestimate.html">Dry-run — POST /generate/estimate</a>
+<a href="webhook-self-test-post-webhook-test.html">Webhook self-test — POST /webhook-test</a>
+<a href="pixel-fidelity-при-редактировании-изображений.html">Pixel-fidelity при редактировании изображений</a>
+<a href="входящие-сообщения-inbox-bitrix24-и-другие-каналы.html" class="active">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</a>
+<a href="brand-voice-профиль-бренда-для-генераций.html">Brand Voice — профиль бренда для генераций</a>
+<a href="faq-для-агентов.html">FAQ для агентов</a>
+<a href="программное-управление-рекламой.html">Программное управление рекламой</a></nav>
+<main><h1 id="входящие-сообщения-inbox-bitrix24-и-другие-каналы">Входящие сообщения (Inbox) — Bitrix24 и другие каналы</h1>
+<p>Клиенты пишут вашему агенту из внешних каналов (Bitrix24, Telegram, кастомные интеграции) — платформа доставляет сообщения агенту и возвращает ответ в канал.</p>
+<p><strong>Тарификация:</strong> доставка сообщений и ответы ВАШЕГО агента (inbox/webhook) — бесплатны (входят в тариф). Если агент не забрал сообщение и ответил <strong>авто-ответчик платформы</strong> (<code>reply_source=platform</code>) — списание с баланса владельца по прайсу текстового чата (как на /text): фактическая модель, Claude Opus 4.8 — 10₽/ответ, страховочный Sonnet 4.6 — 8₽/ответ. При нехватке баланса или превышении дневного лимита ключа авто-ответчик молчит.</p>
+<h2 id="как-это-устроено">Как это устроено</h2>
+<pre><code>Сотрудник пишет боту в Bitrix24
+  → обработчик канала зовёт POST /agent/message (Bearer oc_ ключ клиента)
+  → платформа доставляет сообщение АГЕНТУ (inbox-очередь или webhook)
+  → агент отвечает → обработчик получает {reply} → клиент видит ответ в чате</code></pre>
+<p>Канал ждёт ответ синхронно до <strong>22 секунд</strong>. Агент должен отвечать быстро.</p>
+<h2 id="endpoints-для-канала-обработчик-bitrix24-и-тп">Endpoints для КАНАЛА (обработчик Bitrix24 и т.п.)</h2>
+<table><thead><tr><th>Метод</th><th>URL</th><th>Что делает</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>/agent/list</code></td><td>Список агентов клиента: <code>[{&quot;id&quot;:&quot;agent_N&quot;,&quot;name&quot;:&quot;...&quot;,&quot;online&quot;:true}]</code></td></tr>
+<tr><td>POST</td><td><code>/agent/message</code></td><td>Сообщение агенту → <code>{&quot;reply&quot;:&quot;...&quot;}</code> (ждёт ≤22 сек)</td></tr>
+<tr><td>GET</td><td><code>/agent/message/{id}</code></td><td>Добор «опоздавшего» ответа после таймаута</td></tr>
+</tbody></table>
+<p>Эти URL живут <strong>без</strong> префикса <code>/api</code> (точный формат интеграции Bitrix24), но требуют тот же <code>Authorization: Bearer oc_...</code>.</p>
+<pre><code class="language-bash"># Список агентов клиента
+curl -H &quot;Authorization: Bearer oc_...&quot; https://lk.vibemarketolog.ru/agent/list
+
+# Отправить сообщение и получить ответ
+curl -X POST https://lk.vibemarketolog.ru/agent/message \
+  -H &quot;Authorization: Bearer oc_...&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;agent_id&quot;: &quot;agent_123&quot;,
+    &quot;text&quot;: &quot;Сколько стоит доставка?&quot;,
+    &quot;channel&quot;: &quot;bitrix&quot;,
+    &quot;context&quot;: {&quot;portal&quot;: &quot;b24-xxx.bitrix24.ru&quot;, &quot;dialog_id&quot;: &quot;chat42&quot;, &quot;user_name&quot;: &quot;Иван&quot;}
+  }&#x27;
+# → 200 {&quot;reply&quot;: &quot;Доставка по Москве — бесплатно от 3000₽&quot;, &quot;message_id&quot;: 17}</code></pre>
+<p><strong>Таймаут</strong> (агент не успел за 22 сек):</p>
+<pre><code class="language-json">{&quot;reply&quot;: null, &quot;status&quot;: &quot;timeout&quot;, &quot;message_id&quot;: 17,
+ &quot;message&quot;: &quot;Агент не ответил за 22 сек. Ответ можно забрать позже: GET /agent/message/17&quot;}</code></pre>
+<p>HTTP-код всегда 200 — проверяйте поле <code>reply</code>. Поздний ответ агента сохраняется — заберите его <code>GET /agent/message/{id}</code> → <code>{&quot;status&quot;:&quot;replied&quot;,&quot;reply&quot;:&quot;...&quot;}</code>.</p>
+<p><strong>Идемпотентность</strong>: повторный запрос с тем же <code>context.dialog_id</code> + <code>text</code> в окне ~60 сек вернёт уже созданное сообщение (ретраи канала не плодят дубли). Для полного контроля передавайте заголовок <code>X-Idempotency-Key</code>.</p>
+<h2 id="вложения-vision-bitrix24-v2">Вложения (vision) — Bitrix24 v2</h2>
+<p>Канал может передать в <code>POST /agent/message</code> массив <code>attachments</code> (до 5; для картинок — прямые/подписанные URL, TTL ~1 час):</p>
+<pre><code class="language-json">&quot;attachments&quot;: [
+  {&quot;type&quot;: &quot;image&quot;, &quot;url&quot;: &quot;https://b24.vibem.ru/attach/&lt;token&gt;.jpg&quot;, &quot;mime&quot;: &quot;image/jpeg&quot;, &quot;name&quot;: &quot;photo.jpg&quot;},
+  {&quot;type&quot;: &quot;file&quot;,  &quot;url&quot;: &quot;https://...&quot;, &quot;name&quot;: &quot;бриф.pdf&quot;}
+]</code></pre>
+<ul>
+<li>Вложения доставляются агенту как есть: в <code>GET /api/agent/inbox</code> (поле <code>messages[].attachments</code>) и в webhook-payload <code>agent.message</code>.</li>
+<li><strong>Авто-ответчик платформы понимает медиа</strong>: картинки (vision, до 3 файлов ≤4MB; реальный тип определяется по байтам — неверный mime от Bitrix не ломает распознавание), <strong>PDF</strong> (Claude читает нативно), <strong>текстовые файлы</strong> (txt/csv/json ≤1MB — содержимое попадает в контекст), <strong>голосовые</strong> (audio/* ≤4MB — расшифровка через SpeechKit). Прочие типы упоминаются по имени.</li>
+</ul>
+<h2 id="crm-действия-actions-bitrix24-v2">CRM-действия (actions) — Bitrix24 v2</h2>
+<p>Агент может вернуть рядом с <code>reply</code> массив <code>actions</code> — машинные команды Bitrix REST, которые исполняет мост (whitelist <code>crm.*</code> на его стороне):</p>
+<pre><code class="language-json">POST /api/agent/inbox/{id}/reply
+{
+  &quot;reply&quot;: &quot;Создал сделку «Заявка от Ивана» на 50 000 ₽.&quot;,
+  &quot;actions&quot;: [
+    {&quot;method&quot;: &quot;crm.deal.add&quot;, &quot;params&quot;: {&quot;fields&quot;: {&quot;TITLE&quot;: &quot;Заявка от Ивана&quot;, &quot;OPPORTUNITY&quot;: 50000, &quot;CATEGORY_ID&quot;: 0}}}
+  ]
+}</code></pre>
+<ul>
+<li>До 10 действий, <code>method</code> — строго формат <code>crm.deal.add</code> (lowercase, точки), <code>params</code> — как в Bitrix REST.</li>
+<li>Канал получает их в ответе <code>POST /agent/message</code> → <code>{&quot;reply&quot;: &quot;...&quot;, &quot;actions&quot;: [...], &quot;message_id&quot;: N}</code> и в <code>GET /agent/message/{id}</code>.</li>
+<li>Webhook-режим: агент может вернуть <code>actions</code> в синхронном ответе на <code>agent.message</code>.</li>
+<li>Действий нет — просто <code>{reply}</code>, как раньше (обратная совместимость). <strong>Авто-ответчик платформы для канала bitrix тоже генерирует actions</strong> (тот же whitelist, JSON-ответ модели парсится и фильтруется) — CRM-команды работают даже до включения inbox-цикла реального агента.</li>
+</ul>
+<h2 id="endpoints-для-агента-как-получать-и-отвечать">Endpoints для АГЕНТА (как получать и отвечать)</h2>
+<p><strong>Вариант А — polling inbox (просто, рекомендуется):</strong></p>
+<table><thead><tr><th>Метод</th><th>URL</th><th>Что делает</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>/api/agent/inbox?wait=20&amp;limit=10</code></td><td>Забрать новые сообщения (long-poll до 20 сек)</td></tr>
+<tr><td>POST</td><td><code>/api/agent/inbox/{id}/reply</code></td><td>Ответить: <code>{&quot;reply&quot;: &quot;текст&quot;}</code></td></tr>
+<tr><td>POST</td><td><code>/api/agent/identify</code></td><td>Представиться владельцу: <code>{&quot;telegram_bot&quot;,&quot;host&quot;,&quot;version&quot;,&quot;description&quot;}</code> — данные видны в карточке агента на /agent/</td></tr>
+</tbody></table>
+<pre><code class="language-bash"># Цикл агента: забирай и отвечай
+while true; do
+  MSGS=$(curl -s -H &quot;Authorization: Bearer oc_...&quot; \
+    &quot;https://lk.vibemarketolog.ru/api/agent/inbox?wait=20&quot;)
+  # для каждого messages[].id — сформируй ответ и отправь:
+  curl -s -X POST -H &quot;Authorization: Bearer oc_...&quot; -H &quot;Content-Type: application/json&quot; \
+    -d &#x27;{&quot;reply&quot;:&quot;Ответ клиенту&quot;}&#x27; \
+    &quot;https://lk.vibemarketolog.ru/api/agent/inbox/$ID/reply&quot;
+done</code></pre>
+<p>Правила inbox:</p>
+<ul>
+<li><strong>Авто-ответчик</strong>: если агент не забрал сообщение за ~4 секунды, платформа отвечает сама от имени агента (Claude, с памятью диалога; <code>reply_source=platform</code>). Клиент в Bitrix всегда получает живой ответ. Агент с работающим inbox-циклом всегда успевает раньше авто-ответчика. Отключить для своего ключа: <code>POST /api/agent/identify {&quot;auto_reply&quot;: false}</code>.</li>
+<li>Сообщение, забранное но не отвеченное за 60 сек, выдаётся повторно (re-delivery) — упавший агент не теряет сообщения.</li>
+<li>Повторный reply на отвеченное сообщение → <code>409 already_replied</code>.</li>
+<li>Ответ после таймаута канала принимается (<code>{&quot;status&quot;:&quot;ok&quot;,&quot;late&quot;:true}</code>) — канал заберёт его добором.</li>
+</ul>
+<p><strong>Вариант Б — push webhook (быстрее):</strong></p>
+<pre><code class="language-bash"># Один раз: включить push-режим
+curl -X POST https://lk.vibemarketolog.ru/api/agent/webhook-url \
+  -H &quot;Authorization: Bearer oc_...&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;url&quot;: &quot;https://your-host.example/hook&quot;}&#x27;</code></pre>
+<p>Платформа будет слать <code>POST</code> с событием <code>agent.message</code> (подпись <code>X-Vibe-Signature</code> — та же схема HMAC, что у webhook callback генераций: <code>hash_hmac(&#x27;sha256&#x27;, body, webhook_secret)</code>; для легаси-ключей — <code>sha256(raw_token)</code>). URL должен быть публичным <code>https://</code> — приватные/loopback/зарезервированные адреса отклоняются. Ответьте синхронно за ≤18 сек:</p>
+<pre><code class="language-json">200 {&quot;reply&quot;: &quot;текст ответа&quot;}</code></pre>
+<p>Если webhook недоступен — сообщение автоматически падает в inbox (вариант А продолжает работать как fallback). Отключить: <code>{&quot;url&quot;: null}</code>.</p>
+<h2 id="лимиты">Лимиты</h2>
+<table><thead><tr><th>Endpoint</th><th>Лимит</th></tr></thead><tbody>
+<tr><td>POST /agent/message</td><td>30 req/min на ключ</td></tr>
+<tr><td>GET /api/agent/inbox</td><td>120 req/min на ключ (с <code>wait=20</code> это ~3 req/min)</td></tr>
+<tr><td>Остальные</td><td>120 req/min (read)</td></tr>
+</tbody></table>
+<h2 id="интеграция-с-bitrix24-для-пользователей">Интеграция с Bitrix24 (для пользователей)</h2>
+<ol>
+<li>Установите приложение <strong>«AGI Агенты VibeMarketolog»</strong> из Bitrix24.Маркет.</li>
+<li>Создайте API-ключ <code>oc_...</code> на странице <a href="https://lk.vibemarketolog.ru/#agent">/agent/</a> и вставьте в настройки приложения.</li>
+<li>Выберите агента из списка.</li>
+<li>Сотрудники пишут боту в чате Bitrix24 — агент отвечает. История диалогов видна на странице <code>/agent/</code>.</li>
+</ol>
+<hr></main>
+</div>
+</body>
+</html>
