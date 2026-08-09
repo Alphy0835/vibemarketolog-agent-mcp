@@ -125,6 +125,79 @@ class AuthenticatedToolsTests(unittest.TestCase):
         self.assertTrue(any("image_input" in e for e in out["errors"]))
         self.assertEqual(called, [])  # local validation failed -> /generate must never be called
 
+    def test_check_generation_status_rate_limited_on_rapid_repeat(self):
+        os.environ["VIBE_API_TOKEN"] = "oc_test_token"
+        srv._last_poll_at.clear()
+        calls = []
+        orig = preflight.api_generation_status
+        preflight.api_generation_status = lambda token, gid: (calls.append(gid) or {"status": "processing"})
+        orig_time, fake_now = srv.time.time, [1000.0]
+        srv.time.time = lambda: fake_now[0]
+        try:
+            first = srv.check_generation_status(42)
+            second = srv.check_generation_status(42)  # same instant -- must be rejected
+        finally:
+            preflight.api_generation_status = orig
+            srv.time.time = orig_time
+            del os.environ["VIBE_API_TOKEN"]
+            srv._last_poll_at.clear()
+        self.assertEqual(first, {"status": "processing"})
+        self.assertIn("error", second)
+        self.assertIn("retry_after", second)
+        self.assertEqual(calls, [42])  # the real API call only happened once
+
+    def test_check_generation_status_allows_call_after_min_interval_elapses(self):
+        os.environ["VIBE_API_TOKEN"] = "oc_test_token"
+        srv._last_poll_at.clear()
+        orig = preflight.api_generation_status
+        preflight.api_generation_status = lambda token, gid: {"status": "complete"}
+        orig_time, fake_now = srv.time.time, [1000.0]
+        srv.time.time = lambda: fake_now[0]
+        try:
+            srv.check_generation_status(42)
+            fake_now[0] += srv.GENERATION_POLL_MIN_INTERVAL + 0.1
+            second = srv.check_generation_status(42)
+        finally:
+            preflight.api_generation_status = orig
+            srv.time.time = orig_time
+            del os.environ["VIBE_API_TOKEN"]
+            srv._last_poll_at.clear()
+        self.assertEqual(second, {"status": "complete"})
+
+    def test_get_account_info_is_cached_within_ttl(self):
+        os.environ["VIBE_API_TOKEN"] = "oc_test_token"
+        srv._account_info_cache["data"] = None
+        srv._account_info_cache["at"] = 0.0
+        calls = {"n": 0}
+        orig_whoami, orig_balance = preflight.api_whoami, preflight.api_balance
+        preflight.api_whoami = lambda token: (calls.__setitem__("n", calls["n"] + 1) or {"me": True})
+        preflight.api_balance = lambda token: {"balance": 100}
+        try:
+            srv.get_account_info()
+            srv.get_account_info()  # within TTL -- must not call api_whoami again
+        finally:
+            preflight.api_whoami, preflight.api_balance = orig_whoami, orig_balance
+            del os.environ["VIBE_API_TOKEN"]
+            srv._account_info_cache["data"] = None
+        self.assertEqual(calls["n"], 1)
+
+    def test_execute_generation_invalidates_account_info_cache(self):
+        os.environ["VIBE_API_TOKEN"] = "oc_test_token"
+        srv._account_info_cache["data"] = {"me": "stale"}
+        srv._account_info_cache["at"] = srv.time.time()
+        orig_generate = preflight.api_generate
+        preflight.api_generate = lambda *a, **k: {"status": "processing", "generation_id": 1}
+        try:
+            srv.execute_generation(
+                "video", "minimax-h3",
+                {"prompt": "test", "h3_mode": "image", "reference_image_urls": ["https://x/1.jpg", "https://x/2.jpg"]},
+                True,
+            )
+        finally:
+            preflight.api_generate = orig_generate
+            del os.environ["VIBE_API_TOKEN"]
+        self.assertIsNone(srv._account_info_cache["data"])
+
     def test_execute_generation_calls_api_generate_when_valid_and_confirmed(self):
         os.environ["VIBE_API_TOKEN"] = "oc_test_token"
         orig = preflight.api_generate

@@ -83,6 +83,10 @@ RETRY_MAX_ATTEMPTS = 5
 
 def _http_json(method, url, payload=None, headers=None, timeout=20):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    # A connection error/timeout on this call leaves the caller unsure whether
+    # the server ever saw (and billed) the request -- flag that explicitly for
+    # /generate instead of silently inviting a duplicate-spend retry.
+    is_generate_call = method == "POST" and url.rstrip("/").endswith("/generate")
     for attempt in range(RETRY_MAX_ATTEMPTS):
         req = urllib.request.Request(url, data=data, method=method)
         if data is not None:
@@ -112,6 +116,20 @@ def _http_json(method, url, payload=None, headers=None, timeout=20):
                 time.sleep(wait)
                 continue
             raise SystemExit(f"HTTP {e.code} from {url}:\n{body_text}")
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt < RETRY_MAX_ATTEMPTS - 1:
+                wait = RETRY_BACKOFF[min(attempt, len(RETRY_BACKOFF) - 1)]
+                print(f"  ...network error ({e}), retrying in {wait}s (attempt {attempt + 1}/{RETRY_MAX_ATTEMPTS})", file=sys.stderr)
+                time.sleep(wait)
+                continue
+            note = (
+                " -- this was POST /generate: the request may or may not have "
+                "reached the server and been billed. Do not blindly retry -- run "
+                "`preflight.py balance` (or check the platform's generation "
+                "history) before calling /generate again with the same params."
+                if is_generate_call else ""
+            )
+            raise SystemExit(f"Network error calling {url} after {RETRY_MAX_ATTEMPTS} attempts: {e}{note}")
     raise SystemExit(f"Gave up after {RETRY_MAX_ATTEMPTS} attempts: {url}")
 
 
@@ -492,15 +510,7 @@ def cmd_webhook_test(args, caps):
     return 0
 
 
-def main():
-    # Windows consoles default to a legacy codepage (e.g. cp1251) that can't
-    # render the Cyrillic text and typographic symbols coming back from the
-    # API's own descriptions/hints -- force UTF-8 so `check`/`list` don't
-    # mojibake or crash on print().
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stderr.reconfigure(encoding="utf-8")
-
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--refresh", action="store_true", help="force-refetch capabilities before running")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -531,7 +541,8 @@ def main():
     p_gen.add_argument("--model", required=True)
     p_gen.add_argument("--params", default="{}")
     p_gen.add_argument("--callback-url", help="webhook URL for the result; must be a public host")
-    p_gen.add_argument("--strict", action="store_true", help="reject unknown/incompatible fields with HTTP 422 before charging, instead of silently ignoring them")
+    p_gen.add_argument("--strict", dest="strict", action="store_true", default=True, help="reject unknown/incompatible fields with HTTP 422 before charging, instead of silently ignoring them (default: on -- matches the platform's own recommended safety default and the MCP tool's default)")
+    p_gen.add_argument("--no-strict", dest="strict", action="store_false", help="allow unknown/incompatible fields to be silently ignored instead of rejected with 422 (NOT recommended -- this is the documented #1 agent mistake class)")
     p_gen.add_argument("--wait", action="store_true", help="poll GET /generation/{id}/status until done (ignored for type=text, which answers synchronously)")
     p_gen.add_argument("--poll-interval", type=int, default=15, help="seconds between polls, floored at 10 per the docs' rate-limit guidance (default 15)")
     p_gen.add_argument("--poll-timeout", type=int, default=600, help="stop waiting after this many seconds (default 600)")
@@ -545,6 +556,19 @@ def main():
     p_hook = sub.add_parser("webhook-test", help="POST /webhook-test -- send a signed test event to your callback_url, free [needs VIBE_API_TOKEN]")
     p_hook.add_argument("--callback-url", required=True)
 
+    return parser
+
+
+def main():
+    # Windows consoles default to a legacy codepage (e.g. cp1251) that can't
+    # render the Cyrillic text and typographic symbols coming back from the
+    # API's own descriptions/hints -- force UTF-8 so `check`/`list` don't
+    # mojibake or crash on print().
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+
+    parser = build_parser()
     args = parser.parse_args()
     caps = fetch_capabilities(force_refresh=args.refresh or args.command == "refresh")
 

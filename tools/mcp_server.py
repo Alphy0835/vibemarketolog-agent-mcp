@@ -41,6 +41,7 @@ import json
 import os
 import re
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS_DIR = os.path.join(ROOT, "docs")
@@ -49,7 +50,7 @@ sys.path.insert(0, ROOT)
 import preflight  # noqa: E402 -- reuses fetch_capabilities()/validate()
 
 SERVER_NAME = "vibemarketolog-agent-docs"
-SERVER_VERSION = "0.2.0"
+SERVER_VERSION = "0.3.0"
 PROTOCOL_VERSION = "2025-06-18"
 
 
@@ -160,11 +161,27 @@ def _no_token_error():
     return {"error": "VIBE_API_TOKEN is not set in this server's environment -- this tool needs an authenticated call. Get a key at https://lk.vibemarketolog.ru/#agent -> API-ключи."}
 
 
+# get_account_info is a natural thing for an agent to call before every spend
+# decision; balance only changes because of generations this same server runs
+# (or ones started elsewhere on the account), so a short cache avoids hammering
+# GET /me + GET /balance on every check. Invalidated immediately after any
+# successful execute_generation call, below, so it can't mask a spend that
+# just happened in this same session.
+ACCOUNT_INFO_CACHE_TTL = 30
+_account_info_cache = {"at": 0.0, "data": None}
+
+
 def get_account_info():
     token = os.environ.get("VIBE_API_TOKEN")
     if not token:
         return _no_token_error()
-    return {"me": preflight.api_whoami(token), "balance": preflight.api_balance(token)}
+    now = time.time()
+    if _account_info_cache["data"] is not None and now - _account_info_cache["at"] < ACCOUNT_INFO_CACHE_TTL:
+        return _account_info_cache["data"]
+    data = {"me": preflight.api_whoami(token), "balance": preflight.api_balance(token)}
+    _account_info_cache["at"] = now
+    _account_info_cache["data"] = data
+    return data
 
 
 def upload_media(path):
@@ -191,13 +208,38 @@ def execute_generation(type_, model, params, confirm, strict=True, callback_url=
     if errors:
         return {"ok": False, "errors": errors, "warnings": warnings, "hint": hint, "note": "not sent to /generate -- fix these first"}
     resp = preflight.api_generate(token, type_, model, params or {}, strict=strict, callback_url=callback_url)
+    _account_info_cache["data"] = None  # balance just changed -- don't serve a stale cached figure
     return {"ok": True, "response": resp}
+
+
+# The docs ask agents not to poll GET /generation/{id}/status faster than
+# every 10-20s (repeated fast polling can trip key_cooling_down). The CLI's
+# poll_generation_status() enforces that in-process, but this tool is a single
+# point-in-time check meant to be called by a remote MCP client we don't
+# control -- nothing stops that client from calling it in a tight loop. Track
+# the last poll per generation_id in this server process and refuse calls
+# that come in under the floor, instead of just asking nicely in the docstring.
+GENERATION_POLL_MIN_INTERVAL = 10
+_last_poll_at = {}
 
 
 def check_generation_status(generation_id):
     token = os.environ.get("VIBE_API_TOKEN")
     if not token:
         return _no_token_error()
+    now = time.time()
+    last = _last_poll_at.get(generation_id)
+    if last is not None:
+        elapsed = now - last
+        if elapsed < GENERATION_POLL_MIN_INTERVAL:
+            wait = GENERATION_POLL_MIN_INTERVAL - elapsed
+            return {
+                "error": f"generation {generation_id} was checked {elapsed:.1f}s ago -- "
+                         f"the platform asks for at least {GENERATION_POLL_MIN_INTERVAL}s between "
+                         f"status polls (faster polling risks key_cooling_down). Wait and call again.",
+                "retry_after": round(wait, 1),
+            }
+    _last_poll_at[generation_id] = now
     return preflight.api_generation_status(token, generation_id)
 
 
@@ -304,7 +346,7 @@ TOOLS = [
     },
     {
         "name": "check_generation_status",
-        "description": "GET /generation/{id}/status -- a single point-in-time check (pending/processing/complete/error), not a blocking wait. For async types (everything except text), call this again later rather than polling in a tight loop -- the platform asks for at least 10-20s between polls. Needs VIBE_API_TOKEN.",
+        "description": "GET /generation/{id}/status -- a single point-in-time check (pending/processing/complete/error), not a blocking wait. For async types (everything except text), call this again later rather than polling in a tight loop -- calls under 10s apart for the same generation_id are rejected server-side (in this MCP server) with a retry_after hint, matching the platform's own rate-limit guidance. Needs VIBE_API_TOKEN.",
         "inputSchema": {
             "type": "object",
             "properties": {"generation_id": {"type": "integer"}},

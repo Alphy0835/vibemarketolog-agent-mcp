@@ -112,10 +112,10 @@ Authenticated — read `VIBE_API_TOKEN` from the server's own environment (see [
 
 | Tool | Purpose |
 | --- | --- |
-| `get_account_info` | `GET /me` + `GET /balance` — limits, spend today, current balance |
+| `get_account_info` | `GET /me` + `GET /balance` — limits, spend today, current balance. Cached 30s in the server process (invalidated immediately after any `execute_generation` call) so a client that checks balance before every decision doesn't double the request volume for no reason |
 | `upload_media` | `POST /upload-media` — local file → stable platform URL |
-| `execute_generation` | `POST /generate` for real. Gated on `confirm: true` — the model is expected to show the human the price first (via `describe_model`/`check_request`) and only pass `confirm: true` after explicit approval, since this spends real balance and can't be undone |
-| `check_generation_status` | `GET /generation/{id}/status` — one point-in-time check, not a blocking wait |
+| `execute_generation` | `POST /generate` for real. Gated on `confirm: true` — the model is expected to show the human the price first (via `describe_model`/`check_request`) and only pass `confirm: true` after explicit approval, since this spends real balance and can't be undone. `strict` defaults to `true` |
+| `check_generation_status` | `GET /generation/{id}/status` — one point-in-time check, not a blocking wait. The server enforces a 10s floor between polls per `generation_id` and returns a `retry_after` error if called sooner, instead of just asking the calling client nicely not to — an external MCP client can't be trusted to self-rate-limit |
 | `webhook_test` | `POST /webhook-test` — free signed test event, to check your receiver without a paid generation |
 
 `search_docs` and `find_endpoint` run against `docs/index.json` and
@@ -197,23 +197,30 @@ python preflight.py estimate --type image --model z-image \
   --params '{"prompt":"coffee shop banner"}'                 # free server-side dry-run
 
 python preflight.py generate --type image --model z-image \
-  --params '{"prompt":"coffee shop banner"}' --strict --wait  # real POST /generate, THIS SPENDS MONEY
+  --params '{"prompt":"coffee shop banner"}' --wait            # real POST /generate, THIS SPENDS MONEY
 
 python preflight.py status --id 28956 --wait                 # GET /generation/{id}/status, polls to completion
 python preflight.py webhook-test --callback-url https://your-host/webhook
 ```
 
 `generate` validates locally first and refuses to call the server if
-that fails, same as `check`. `--strict` asks the platform to reject
+that fails, same as `check`. It asks the platform to reject
 unknown/incompatible fields with `HTTP 422` *before* charging instead
-of silently ignoring them (recommended). `--wait` polls
+of silently ignoring them — **on by default** (matches the platform's
+own recommended safety default and `execute_generation`'s MCP default);
+pass `--no-strict` if you specifically want fields outside the schema
+to be silently ignored instead of rejected. `--wait` polls
 `GET /generation/{id}/status`, floored at 10s between polls per the
 docs' own rate-limit guidance — poll too fast and repeated failures can
 trip `key_cooling_down`.
 
 All authenticated HTTP calls retry on `429`/`503` following the docs'
-required schedule: honor `Retry-After` if the server sends one, else
-back off 1/2/4/8s, up to 5 attempts.
+required schedule (honor `Retry-After` if the server sends one, else
+back off 1/2/4/8s, up to 5 attempts), and on plain connection
+errors/timeouts with the same backoff. If a call to `POST /generate`
+itself still fails after all retries, the error says so explicitly —
+the request may or may not have reached the server and been billed, so
+don't just retry the same call blindly; check `balance` first.
 
 **Verifying webhook signatures.** `preflight.verify_webhook_signature(secret, raw_body_bytes, signature_header)`
 implements the docs' HMAC-SHA256 recipe exactly (verify on raw bytes,
@@ -288,17 +295,21 @@ the new page.
 python -m unittest discover -p "test_*.py" -v
 ```
 
-28 tests, fully offline and no token required (network-dependent calls
+37 tests, fully offline and no token required (network-dependent calls
 run against a dated `examples/capabilities.sample.json` fixture, or
-have `preflight.api_*` monkeypatched, so nothing hits the real API):
+have `preflight.api_*`/`urllib.request.urlopen` monkeypatched, so
+nothing hits the real API):
 
-- `test_preflight.py` — 11 tests covering the validator (the documented
+- `test_preflight.py` — 16 tests covering the validator (the documented
   `image_input` mistake, mutually-exclusive fields, enum and length
-  limits) and `verify_webhook_signature`.
-- `test_mcp_server.py` — 17 tests covering every MCP tool, including
-  the authenticated ones failing closed with no `VIBE_API_TOKEN`, and
+  limits), `verify_webhook_signature`, retry-on-connection-error
+  behavior in `_http_json`, and the `--strict`/`--no-strict` CLI default.
+- `test_mcp_server.py` — 21 tests covering every MCP tool, including
+  the authenticated ones failing closed with no `VIBE_API_TOKEN`,
   `execute_generation` refusing to call `/generate` both without
-  `confirm: true` and when local validation fails.
+  `confirm: true` and when local validation fails, the 10s poll floor
+  on `check_generation_status`, and `get_account_info`'s cache +
+  invalidation-on-spend.
 
 ## Repository layout
 

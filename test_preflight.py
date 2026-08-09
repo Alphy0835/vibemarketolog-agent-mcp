@@ -8,8 +8,10 @@ import hmac
 import json
 import os
 import unittest
+import urllib.error
 
-from preflight import validate, verify_webhook_signature
+import preflight
+from preflight import build_parser, validate, verify_webhook_signature
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "examples", "capabilities.sample.json")
 
@@ -101,6 +103,82 @@ class WebhookSignatureTests(unittest.TestCase):
         body = json.dumps({"event": "generation.complete", "generation_id": 5811}).encode("utf-8")
         signature = hmac.new(b"whsec_test_1234", body, hashlib.sha256).hexdigest()
         self.assertFalse(verify_webhook_signature("whsec_wrong_secret", body, signature))
+
+
+class NetworkRetryTests(unittest.TestCase):
+    """_http_json must retry on connection-level failures (URLError/timeout),
+    not just HTTP 429/503 -- and must warn about ambiguous billing state
+    specifically for POST /generate, since a network failure there leaves the
+    caller unsure whether the server already ran (and charged) the request."""
+
+    def setUp(self):
+        self._orig_urlopen = preflight.urllib.request.urlopen
+        self._orig_sleep = preflight.time.sleep
+        preflight.time.sleep = lambda seconds: None  # don't actually wait in tests
+
+    def tearDown(self):
+        preflight.urllib.request.urlopen = self._orig_urlopen
+        preflight.time.sleep = self._orig_sleep
+
+    def test_retries_on_connection_error_then_succeeds(self):
+        calls = {"n": 0}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                return b'{"ok": true}'
+
+        def fake_urlopen(req, timeout=20):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise urllib.error.URLError("connection reset")
+            return FakeResponse()
+
+        preflight.urllib.request.urlopen = fake_urlopen
+        result = preflight._http_json("GET", "https://lk.vibemarketolog.ru/api/agent/me")
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(calls["n"], 3)
+
+    def test_gives_up_after_max_attempts_with_ambiguous_billing_note_for_generate(self):
+        def fake_urlopen(req, timeout=20):
+            raise urllib.error.URLError("connection reset")
+
+        preflight.urllib.request.urlopen = fake_urlopen
+        with self.assertRaises(SystemExit) as ctx:
+            preflight._http_json(
+                "POST", "https://lk.vibemarketolog.ru/api/agent/generate", payload={"type": "image"}
+            )
+        self.assertIn("may or may not have reached", str(ctx.exception))
+
+    def test_gives_up_after_max_attempts_without_billing_note_for_non_generate_call(self):
+        def fake_urlopen(req, timeout=20):
+            raise urllib.error.URLError("connection reset")
+
+        preflight.urllib.request.urlopen = fake_urlopen
+        with self.assertRaises(SystemExit) as ctx:
+            preflight._http_json("GET", "https://lk.vibemarketolog.ru/api/agent/balance")
+        self.assertNotIn("may or may not have reached", str(ctx.exception))
+
+
+class CLIDefaultsTests(unittest.TestCase):
+    """--strict on `generate` now defaults to True, matching the platform's own
+    recommended safety default and the MCP tool's execute_generation default --
+    previously the CLI silently shipped a less-safe default than the MCP tool."""
+
+    def test_strict_defaults_true_for_generate(self):
+        args = build_parser().parse_args(["generate", "--type", "image", "--model", "z-image"])
+        self.assertTrue(args.strict)
+
+    def test_no_strict_flag_disables_it(self):
+        args = build_parser().parse_args(
+            ["generate", "--type", "image", "--model", "z-image", "--no-strict"]
+        )
+        self.assertFalse(args.strict)
 
 
 if __name__ == "__main__":
