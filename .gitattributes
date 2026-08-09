@@ -1,0 +1,9 @@
+# The doc corpus is generated and its content is hashed in docs/MANIFEST.json.
+# Letting git rewrite line endings per platform would make that hash — and any
+# diff of a rebuild — depend on which OS ran the build. Normalise everything to
+# LF in the repository and in the working tree.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.mp3 binary

@@ -121,6 +121,21 @@ class VibeApiError(Exception):
         return out
 
 
+def _error_body(http_error):
+    """Read an HTTPError's body without assuming it has one.
+
+    A 402 or a 502 from a proxy can arrive with no payload at all, and on
+    Python 3.8 calling .read() on such an HTTPError raises KeyError('file')
+    from inside tempfile rather than returning b"". Losing the real status
+    code to a KeyError while reporting it is a poor trade.
+    """
+    try:
+        raw = http_error.read()
+    except Exception:
+        return ""
+    return raw.decode("utf-8", errors="replace") if raw else ""
+
+
 def _retry_after_seconds(http_error, body_text, attempt):
     """Retry-After header, else a `retry_after` field in the JSON body, else
     the docs' fixed 1/2/4/8s schedule."""
@@ -165,7 +180,7 @@ def _http_json(method, url, payload=None, headers=None, timeout=DEFAULT_TIMEOUT,
                 body = resp.read().decode("utf-8")
                 return json.loads(body) if body else {}
         except urllib.error.HTTPError as e:
-            body_text = e.read().decode("utf-8", errors="replace")
+            body_text = _error_body(e)
             retryable = e.code == 429 or (e.code == 503 and not spends)
             if retryable and attempt < RETRY_MAX_ATTEMPTS - 1:
                 wait = _retry_after_seconds(e, body_text, attempt)
@@ -227,7 +242,7 @@ def _post_multipart(url, filepath, field_name="file", headers=None, timeout=60):
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            body_text = e.read().decode("utf-8", errors="replace")
+            body_text = _error_body(e)
             if e.code in (429, 503) and attempt < RETRY_MAX_ATTEMPTS - 1:
                 wait = _retry_after_seconds(e, body_text, attempt)
                 print(f"  ...HTTP {e.code}, retrying in {wait:.0f}s (attempt {attempt + 1}/{RETRY_MAX_ATTEMPTS})", file=sys.stderr)

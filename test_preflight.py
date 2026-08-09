@@ -5,6 +5,7 @@ so the suite is deterministic even after the platform ships new models.
 """
 import hashlib
 import hmac
+import io
 import json
 import os
 import unittest
@@ -271,7 +272,8 @@ class NetworkRetryTests(unittest.TestCase):
         def fake_urlopen(req, timeout=20):
             calls["n"] += 1
             if calls["n"] == 1:
-                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+                raise urllib.error.HTTPError(
+                    req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b'{"retry_after": 1}'))
             return self.FakeResponse()
 
         preflight.urllib.request.urlopen = fake_urlopen
@@ -287,13 +289,29 @@ class NetworkRetryTests(unittest.TestCase):
         Exception, and SystemExit is not one -- a 402 used to kill the server
         process instead of returning a tool error."""
         def fake_urlopen(req, timeout=20):
-            raise urllib.error.HTTPError(req.full_url, 402, "Payment Required", {}, None)
+            raise urllib.error.HTTPError(
+                req.full_url, 402, "Payment Required", {}, io.BytesIO(b'{"error": "insufficient balance"}'))
 
         preflight.urllib.request.urlopen = fake_urlopen
         with self.assertRaises(preflight.VibeApiError) as ctx:
             preflight._http_json("GET", "https://lk.vibemarketolog.ru/api/agent/balance")
         self.assertEqual(ctx.exception.status, 402)
         self.assertNotIsInstance(ctx.exception, SystemExit)
+        self.assertIn("insufficient balance", str(ctx.exception))
+
+    def test_http_error_with_no_body_still_reports_its_status(self):
+        """An error response can have no payload at all -- a 402 from the app,
+        a 502 from a proxy. On Python 3.8, .read() on such an HTTPError raises
+        KeyError from inside tempfile instead of returning b"", which would
+        lose the status code we are trying to report. Caught by CI on 3.8,
+        never locally on 3.13."""
+        def fake_urlopen(req, timeout=20):
+            raise urllib.error.HTTPError(req.full_url, 502, "Bad Gateway", {}, None)
+
+        preflight.urllib.request.urlopen = fake_urlopen
+        with self.assertRaises(preflight.VibeApiError) as ctx:
+            preflight._http_json("GET", "https://lk.vibemarketolog.ru/api/agent/balance")
+        self.assertEqual(ctx.exception.status, 502)
 
 
 class CapabilitiesFetchTests(unittest.TestCase):
