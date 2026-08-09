@@ -7,11 +7,12 @@ multi-model generation platform (image / video / voice / music / text,
 170+ models) that exposes a REST + MCP API for autonomous agents.
 
 > **Unofficial, community project.** Not affiliated with or endorsed
-> by VibeMarketolog. Built entirely against the platform's public,
-> unauthenticated surface — the docs page and the open (no-token)
-> `list_capabilities` / `get_prices` MCP tools. No account or API key
-> is required for anything in this repo except the optional
-> server-side dry-run (`estimate`).
+> by VibeMarketolog. Docs search, `describe_model`, and `check_request`
+> work with no account at all, against the platform's public,
+> unauthenticated surface (the docs page and the open `list_capabilities`
+> MCP tool). Everything that calls the authenticated API — balance,
+> upload, running a real generation, webhooks — needs your own API
+> token; see [Full functionality](#full-functionality-needs-your-own-token) below.
 
 The underlying API documentation is in Russian (the platform's native
 market); this README and all tooling are in English.
@@ -34,7 +35,7 @@ a person) can query directly instead of reading linearly:
 | --- | --- |
 | [`tools/mcp_server.py`](tools/mcp_server.py) | MCP server exposing docs search/fetch and request validation as tools |
 | [`tools/build_docs.py`](tools/build_docs.py) | Splits the monolithic docs page into per-section Markdown + a search index |
-| [`preflight.py`](preflight.py) | Standalone CLI: validates a `/generate` request locally, before any network call or spend |
+| [`preflight.py`](preflight.py) | Standalone CLI: validates a `/generate` request locally before any spend, and — with your own token — can run it for real, upload files, poll status, and check balance |
 
 All three are stdlib-only Python — no `pip install`, no `npx`, nothing
 to download at first run.
@@ -96,6 +97,8 @@ instead — in all three configs above.
 
 ## Available tools
 
+Docs and validation — no account needed:
+
 | Tool | Purpose |
 | --- | --- |
 | `list_sections` | Table of contents: id / title / one-line summary for all 19 doc sections |
@@ -104,6 +107,16 @@ instead — in all three configs above.
 | `find_endpoint` | Structured lookup over the REST endpoint table (method + path + description) |
 | `describe_model` | Live parameter schema for one model, straight from `GET /capabilities` (no auth), plus a pointer to the relevant doc section |
 | `check_request` | Validates a planned `/generate` request against the model's schema before sending it |
+
+Authenticated — read `VIBE_API_TOKEN` from the server's own environment (see [Full functionality](#full-functionality-needs-your-own-token)):
+
+| Tool | Purpose |
+| --- | --- |
+| `get_account_info` | `GET /me` + `GET /balance` — limits, spend today, current balance |
+| `upload_media` | `POST /upload-media` — local file → stable platform URL |
+| `execute_generation` | `POST /generate` for real. Gated on `confirm: true` — the model is expected to show the human the price first (via `describe_model`/`check_request`) and only pass `confirm: true` after explicit approval, since this spends real balance and can't be undone |
+| `check_generation_status` | `GET /generation/{id}/status` — one point-in-time check, not a blocking wait |
+| `webhook_test` | `POST /webhook-test` — free signed test event, to check your receiver without a paid generation |
 
 `search_docs` and `find_endpoint` run against `docs/index.json` and
 `docs/endpoints.json`, both precomputed at build time — the server
@@ -148,16 +161,95 @@ validation:
 python preflight.py list --type video
 python preflight.py check --type video --model minimax-h3 \
   --params '{"prompt":"a coffee cup on a table","h3_mode":"image","reference_image_urls":["https://x/1.jpg","https://x/2.jpg"]}'
-
-# optional server-side dry-run cross-check, needs a token
-export VIBE_API_TOKEN=oc_...
-python preflight.py estimate --type image --model z-image --params '{"prompt":"coffee shop banner"}'
 ```
 
 Fetches `GET /capabilities` through the open (no-token) MCP tool
 `list_capabilities`, caches it for 24h, and validates required fields,
 enum values, length/array limits, and mutually-exclusive field groups
 locally.
+
+## Full functionality (needs your own token)
+
+Everything above only ever reads public documentation and a public,
+no-auth schema endpoint. To actually drive the platform — check
+balance, upload files, run a real generation, receive webhooks — you
+need your own API key:
+
+1. Register at [vibemarketolog.ru](https://vibemarketolog.ru).
+2. `lk.vibemarketolog.ru/#agent` → **«API-ключи»** → create a key. It's
+   shown once — save it. A `webhook_secret` is issued alongside it
+   (also shown once), used only to verify webhook signatures.
+3. Export both as environment variables — **never commit them to a
+   file, `.env` or otherwise; this repo's tooling only ever reads them
+   from the process environment**:
+
+   ```bash
+   export VIBE_API_TOKEN=oc_...
+   export VIBE_WEBHOOK_SECRET=...   # optional, only needed to verify webhook signatures
+   ```
+
+```bash
+python preflight.py whoami                                  # GET /me
+python preflight.py balance                                 # GET /balance
+python preflight.py upload --file ./seed.png                # POST /upload-media -> stable URL
+
+python preflight.py estimate --type image --model z-image \
+  --params '{"prompt":"coffee shop banner"}'                 # free server-side dry-run
+
+python preflight.py generate --type image --model z-image \
+  --params '{"prompt":"coffee shop banner"}' --strict --wait  # real POST /generate, THIS SPENDS MONEY
+
+python preflight.py status --id 28956 --wait                 # GET /generation/{id}/status, polls to completion
+python preflight.py webhook-test --callback-url https://your-host/webhook
+```
+
+`generate` validates locally first and refuses to call the server if
+that fails, same as `check`. `--strict` asks the platform to reject
+unknown/incompatible fields with `HTTP 422` *before* charging instead
+of silently ignoring them (recommended). `--wait` polls
+`GET /generation/{id}/status`, floored at 10s between polls per the
+docs' own rate-limit guidance — poll too fast and repeated failures can
+trip `key_cooling_down`.
+
+All authenticated HTTP calls retry on `429`/`503` following the docs'
+required schedule: honor `Retry-After` if the server sends one, else
+back off 1/2/4/8s, up to 5 attempts.
+
+**Verifying webhook signatures.** `preflight.verify_webhook_signature(secret, raw_body_bytes, signature_header)`
+implements the docs' HMAC-SHA256 recipe exactly (verify on raw bytes,
+before JSON-parsing). Import it into your own webhook receiver:
+
+```python
+from preflight import verify_webhook_signature
+
+if not verify_webhook_signature(os.environ["VIBE_WEBHOOK_SECRET"], request.body, request.headers["X-Vibe-Signature"]):
+    return Response(status=401)
+```
+
+**Using the authenticated MCP tools from a client.** `VIBE_API_TOKEN`
+must reach the *server process*, not a tool argument — set it in your
+own shell before launching the client, or add it under `env` in the
+client's server config, e.g.:
+
+```json
+{
+  "mcpServers": {
+    "vibemarketolog-agent-docs": {
+      "command": "python",
+      "args": ["tools/mcp_server.py"],
+      "env": { "VIBE_API_TOKEN": "oc_..." }
+    }
+  }
+}
+```
+
+`.mcp.json` / `.cursor/mcp.json` in this repo intentionally ship
+without an `env` block, on purpose: don't add your token there. Export
+`VIBE_API_TOKEN` in the shell you launch the client from instead (the
+child process inherits it) — that way it's never in a file `git add`
+could pick up. `execute_generation` additionally requires
+`confirm: true` on every call, so a client can't spend money through
+it by accident.
 
 ## Docs toolkit (`tools/build_docs.py`)
 
@@ -196,13 +288,17 @@ the new page.
 python -m unittest discover -p "test_*.py" -v
 ```
 
-17 tests, fully offline (network-dependent calls run against a dated
-`examples/capabilities.sample.json` fixture, monkeypatched in):
+28 tests, fully offline and no token required (network-dependent calls
+run against a dated `examples/capabilities.sample.json` fixture, or
+have `preflight.api_*` monkeypatched, so nothing hits the real API):
 
-- `test_preflight.py` — 8 tests covering the validator, including the
-  documented `image_input` mistake, mutually-exclusive fields, enum and
-  length limits.
-- `test_mcp_server.py` — 9 tests covering every MCP tool.
+- `test_preflight.py` — 11 tests covering the validator (the documented
+  `image_input` mistake, mutually-exclusive fields, enum and length
+  limits) and `verify_webhook_signature`.
+- `test_mcp_server.py` — 17 tests covering every MCP tool, including
+  the authenticated ones failing closed with no `VIBE_API_TOKEN`, and
+  `execute_generation` refusing to call `/generate` both without
+  `confirm: true` and when local validation fails.
 
 ## Repository layout
 

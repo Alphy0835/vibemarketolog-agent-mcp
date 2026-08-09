@@ -9,12 +9,23 @@ doc corpus, and should not have to re-derive the same client-side
 validation logic every project. This server gives Claude Code / Cursor /
 Claude Desktop / any MCP client direct tool calls instead:
 
-    list_sections    -- table of contents (id, title, one-liner)
-    search_docs      -- keyword search over docs/index.json, returns ids
-    fetch_doc        -- full Markdown of one section, by id
-    find_endpoint    -- structured method/path/description lookup
-    describe_model   -- live schema for one model (GET /capabilities, no auth)
-    check_request    -- local pre-flight validation (see preflight.py)
+    list_sections            -- table of contents (id, title, one-liner)
+    search_docs              -- keyword search over docs/index.json, returns ids
+    fetch_doc                -- full Markdown of one section, by id
+    find_endpoint            -- structured method/path/description lookup
+    describe_model           -- live schema for one model (GET /capabilities, no auth)
+    check_request            -- local pre-flight validation (see preflight.py)
+    get_account_info         -- GET /me + /balance                 [needs VIBE_API_TOKEN]
+    upload_media             -- POST /upload-media, local file -> stable URL [needs VIBE_API_TOKEN]
+    execute_generation       -- POST /generate for real, gated on confirm=true [needs VIBE_API_TOKEN]
+    check_generation_status  -- GET /generation/{id}/status, single check    [needs VIBE_API_TOKEN]
+    webhook_test             -- POST /webhook-test, free                    [needs VIBE_API_TOKEN]
+
+The first six tools work with no account at all -- they only touch the
+committed docs and the platform's open (no-token) capabilities endpoint.
+The last five call the authenticated API and read VIBE_API_TOKEN from the
+server process's own environment; the token is never an MCP tool argument,
+so it can't end up echoed back into a client transcript or a docs answer.
 
 No external dependencies -- implements the MCP stdio JSON-RPC 2.0 framing
 (newline-delimited messages) directly against the stdlib. Runs with just:
@@ -38,7 +49,7 @@ sys.path.insert(0, ROOT)
 import preflight  # noqa: E402 -- reuses fetch_capabilities()/validate()
 
 SERVER_NAME = "vibemarketolog-agent-docs"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 PROTOCOL_VERSION = "2025-06-18"
 
 
@@ -145,6 +156,58 @@ def check_request(type_, model, params):
     return {"ok": not errors, "errors": errors, "warnings": warnings, "hint": hint}
 
 
+def _no_token_error():
+    return {"error": "VIBE_API_TOKEN is not set in this server's environment -- this tool needs an authenticated call. Get a key at https://lk.vibemarketolog.ru/#agent -> API-ключи."}
+
+
+def get_account_info():
+    token = os.environ.get("VIBE_API_TOKEN")
+    if not token:
+        return _no_token_error()
+    return {"me": preflight.api_whoami(token), "balance": preflight.api_balance(token)}
+
+
+def upload_media(path):
+    token = os.environ.get("VIBE_API_TOKEN")
+    if not token:
+        return _no_token_error()
+    if not os.path.isfile(path):
+        return {"error": f"file not found: {path}"}
+    return preflight.api_upload_media(token, path)
+
+
+def execute_generation(type_, model, params, confirm, strict=True, callback_url=None):
+    if not confirm:
+        return {
+            "error": "confirm must be true to actually spend money. Call describe_model "
+            "and check_request first, show the human the model's price and the validated "
+            "request, and only pass confirm=true after they explicitly approve it.",
+        }
+    token = os.environ.get("VIBE_API_TOKEN")
+    if not token:
+        return _no_token_error()
+    caps = preflight.fetch_capabilities()
+    errors, warnings, hint = preflight.validate(caps, type_, model, params or {})
+    if errors:
+        return {"ok": False, "errors": errors, "warnings": warnings, "hint": hint, "note": "not sent to /generate -- fix these first"}
+    resp = preflight.api_generate(token, type_, model, params or {}, strict=strict, callback_url=callback_url)
+    return {"ok": True, "response": resp}
+
+
+def check_generation_status(generation_id):
+    token = os.environ.get("VIBE_API_TOKEN")
+    if not token:
+        return _no_token_error()
+    return preflight.api_generation_status(token, generation_id)
+
+
+def webhook_test(callback_url):
+    token = os.environ.get("VIBE_API_TOKEN")
+    if not token:
+        return _no_token_error()
+    return preflight.api_webhook_test(token, callback_url)
+
+
 TOOLS = [
     {
         "name": "list_sections",
@@ -209,6 +272,54 @@ TOOLS = [
             "required": ["type", "model", "params"],
         },
     },
+    {
+        "name": "get_account_info",
+        "description": "GET /me + GET /balance -- token limits, Yandex OAuth status, and current balance in RUB. Needs VIBE_API_TOKEN set in the server's environment; returns an error object (not a protocol error) if it isn't.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "upload_media",
+        "description": "POST /upload-media -- upload a local image/video/audio file and get back a stable URL (~7 day validity, on the platform's own domain). Use this instead of a third-party file host: external URLs that block/expire before the platform can fetch them are the documented #1 cause of media_validation_failed. Needs VIBE_API_TOKEN.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "absolute or relative path to a local file"}},
+            "required": ["path"],
+        },
+    },
+    {
+        "name": "execute_generation",
+        "description": "POST /generate for real -- THIS SPENDS THE ACCOUNT'S REAL BALANCE and cannot be undone. Validates locally first (same logic as check_request) and refuses to call the server if that fails. Requires confirm=true; the caller must call describe_model/check_request first, show the human the model's price and the validated request body, and only pass confirm=true after they explicitly approve spending it. Needs VIBE_API_TOKEN.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "enum": ["image", "video", "voice", "music", "text"]},
+                "model": {"type": "string"},
+                "params": {"type": "object", "description": "fields to send to POST /generate, excluding type/model"},
+                "confirm": {"type": "boolean", "description": "must be true -- set only after explicit human approval of the spend"},
+                "strict": {"type": "boolean", "description": "reject unknown/incompatible fields with HTTP 422 before charging instead of silently ignoring them (default true, matches the platform's own recommended safety default)"},
+                "callback_url": {"type": "string", "description": "optional webhook URL for the result; must be a public host"},
+            },
+            "required": ["type", "model", "params", "confirm"],
+        },
+    },
+    {
+        "name": "check_generation_status",
+        "description": "GET /generation/{id}/status -- a single point-in-time check (pending/processing/complete/error), not a blocking wait. For async types (everything except text), call this again later rather than polling in a tight loop -- the platform asks for at least 10-20s between polls. Needs VIBE_API_TOKEN.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"generation_id": {"type": "integer"}},
+            "required": ["generation_id"],
+        },
+    },
+    {
+        "name": "webhook_test",
+        "description": "POST /webhook-test -- sends a signed test event to your callback_url so you can check your receiver and signature verification without running a real (paid) generation. Free. Needs VIBE_API_TOKEN.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"callback_url": {"type": "string"}},
+            "required": ["callback_url"],
+        },
+    },
 ]
 
 DISPATCH = {
@@ -218,6 +329,15 @@ DISPATCH = {
     "find_endpoint": lambda args: find_endpoint(args.get("query", ""), args.get("limit", 5)),
     "describe_model": lambda args: describe_model(args.get("type", ""), args.get("model", "")),
     "check_request": lambda args: check_request(args.get("type", ""), args.get("model", ""), args.get("params", {})),
+    "get_account_info": lambda args: get_account_info(),
+    "upload_media": lambda args: upload_media(args.get("path", "")),
+    "execute_generation": lambda args: execute_generation(
+        args.get("type", ""), args.get("model", ""), args.get("params", {}),
+        bool(args.get("confirm", False)), strict=bool(args.get("strict", True)),
+        callback_url=args.get("callback_url"),
+    ),
+    "check_generation_status": lambda args: check_generation_status(args.get("generation_id")),
+    "webhook_test": lambda args: webhook_test(args.get("callback_url", "")),
 }
 
 

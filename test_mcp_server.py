@@ -76,5 +76,74 @@ class MCPServerTests(unittest.TestCase):
         self.assertEqual(tool_names, set(srv.DISPATCH.keys()))
 
 
+class AuthenticatedToolsTests(unittest.TestCase):
+    """execute_generation / upload_media / get_account_info / check_generation_status /
+    webhook_test all read VIBE_API_TOKEN from the environment -- never from a tool
+    argument -- and must fail closed (an error object, not a network call) when it's
+    missing. Kept offline: real API calls (preflight.api_*) are monkeypatched so these
+    tests never hit the network or need a real token."""
+
+    def setUp(self):
+        self._had_token = "VIBE_API_TOKEN" in os.environ
+        self._old_token = os.environ.pop("VIBE_API_TOKEN", None)
+
+    def tearDown(self):
+        if self._had_token:
+            os.environ["VIBE_API_TOKEN"] = self._old_token
+
+    def test_get_account_info_without_token_is_an_error_result(self):
+        self.assertIn("error", srv.get_account_info())
+
+    def test_upload_media_without_token_is_an_error_result(self):
+        self.assertIn("error", srv.upload_media("./whatever.png"))
+
+    def test_check_generation_status_without_token_is_an_error_result(self):
+        self.assertIn("error", srv.check_generation_status(5811))
+
+    def test_webhook_test_without_token_is_an_error_result(self):
+        self.assertIn("error", srv.webhook_test("https://example.com/webhook"))
+
+    def test_execute_generation_refuses_without_confirm(self):
+        out = srv.execute_generation("image", "z-image", {"prompt": "x"}, False)
+        self.assertIn("error", out)
+
+    def test_execute_generation_without_token_is_an_error_result(self):
+        out = srv.execute_generation("image", "z-image", {"prompt": "x"}, True)
+        self.assertIn("error", out)
+
+    def test_execute_generation_validates_locally_before_any_network_call(self):
+        os.environ["VIBE_API_TOKEN"] = "oc_test_token"
+        called = []
+        orig = preflight.api_generate
+        preflight.api_generate = lambda *a, **k: called.append((a, k)) or {"should": "not run"}
+        try:
+            out = srv.execute_generation("video", "minimax-h3", {"image_input": "https://x/1.jpg"}, True)
+        finally:
+            preflight.api_generate = orig
+            del os.environ["VIBE_API_TOKEN"]
+        self.assertFalse(out["ok"])
+        self.assertTrue(any("image_input" in e for e in out["errors"]))
+        self.assertEqual(called, [])  # local validation failed -> /generate must never be called
+
+    def test_execute_generation_calls_api_generate_when_valid_and_confirmed(self):
+        os.environ["VIBE_API_TOKEN"] = "oc_test_token"
+        orig = preflight.api_generate
+        preflight.api_generate = lambda token, type_, model, params, strict=False, callback_url=None: {
+            "status": "processing", "generation_id": 1, "token_seen": token,
+        }
+        try:
+            out = srv.execute_generation(
+                "video", "minimax-h3",
+                {"prompt": "test", "h3_mode": "image", "reference_image_urls": ["https://x/1.jpg", "https://x/2.jpg"]},
+                True,
+            )
+        finally:
+            preflight.api_generate = orig
+            del os.environ["VIBE_API_TOKEN"]
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["response"]["generation_id"], 1)
+        self.assertEqual(out["response"]["token_seen"], "oc_test_token")
+
+
 if __name__ == "__main__":
     unittest.main()
