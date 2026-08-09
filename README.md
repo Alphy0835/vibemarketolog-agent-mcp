@@ -1,278 +1,226 @@
-# vibemarketolog-agent-preflight
+# vibemarketolog-agent-mcp
 
-Три части для интеграторов Agent API Вайб-Маркетолога
-(`lk.vibemarketolog.ru/docs/agent-api`), которые складываются в одно
-целое:
+An MCP (Model Context Protocol) server, docs toolkit, and pre-flight
+request validator for the [VibeMarketolog](https://vibemarketolog.ru)
+Agent API (`lk.vibemarketolog.ru/docs/agent-api`) — a Russian
+multi-model generation platform (image / video / voice / music / text,
+170+ models) that exposes a REST + MCP API for autonomous agents.
 
-1. **`preflight.py`** — локальный валидатор запросов к `/generate`,
-   ловит типовые ошибки агентов до сети и до списания денег.
-2. **`tools/build_docs.py`** — разбивает монолитную страницу
-   документации на секции + генерирует `llms.txt`/`llms-full.txt`,
-   индекс для поиска и маленькую статическую вики.
-3. **`tools/mcp_server.py`** — MCP-сервер поверх (1) и (2): агент в
-   Claude Code / Cursor / Claude Desktop получает инструменты
-   `search_docs`, `fetch_doc`, `find_endpoint`, `describe_model`,
-   `check_request` вместо чтения файлов документации целиком.
+> **Unofficial, community project.** Not affiliated with or endorsed
+> by VibeMarketolog. Built entirely against the platform's public,
+> unauthenticated surface — the docs page and the open (no-token)
+> `list_capabilities` / `get_prices` MCP tools. No account or API key
+> is required for anything in this repo except the optional
+> server-side dry-run (`estimate`).
 
-Ни для одной из трёх частей регистрация на платформе не нужна: всё
-построено на **открытых** (без авторизации) частях API — `GET
-/capabilities` через MCP-тул `list_capabilities` и сама HTML-страница
-документации, которая отдаётся без логина.
+The underlying API documentation is in Russian (the platform's native
+market); this README and all tooling are in English.
 
----
+## Why this exists
 
-## Часть 1. Pre-flight валидатор (`preflight.py`)
+The platform's Agent API documentation is a single ~150 KB HTML page
+mixing a changelog, auth, MCP setup, endpoint reference, and the full
+parameter schema of 40+ models. An agent that needs one fact — "what
+field does image-to-video need on this model?" — ends up reading (and
+paying tokens for) the whole page. The API's own docs call out a
+specific, expensive consequence of this: sending the wrong field name
+to a model doesn't error, it silently runs in the wrong mode and still
+bills.
 
-### Проблема
+This repo turns the same published content into something an agent (or
+a person) can query directly instead of reading linearly:
 
-Документация сама называет это самой частой ошибкой агентов:
-
-> «Самая частая ошибка агентов — слать `image_input` для видео.
-> `image_input` существует только для `type: image` … Видео-модели его
-> не читают → вы получите чистый text-to-video, а деньги спишутся.»
-
-Это тихий отказ: запрос валиден как JSON, сервер его принимает,
-выполняет не тот режим — и списывает деньги. Ретраи не помогают,
-потому что с точки зрения сервера ничего не «упало». Похожие ловушки
-есть и у других моделей: несовместимые поля (`seedance-2`:
-`first_frame_url`/`last_frame_url` **или** `reference_image_urls`, не
-вместе), лимиты по длине промпта, отличающиеся по моделям (у
-`qwen-image-3` — 800 символов, у большинства остальных — тысячи),
-диапазоны параметров (`temperature`, `stability` и т.д.).
-
-### Решение
-
-`GET /capabilities` уже отдаёт исчерпывающую самоописывающую схему:
-`required` / `optional` / `enums` / `limits` / `mutually_exclusive` /
-`hint` на каждую модель. Ничего не нужно перечислять руками — правило
-одно: **валидировать запрос против этой схемы локально, до сети и до
-списания**. Именно это и делает `preflight.py`:
-
-1. Забирает `/capabilities` через открытый MCP-тул `list_capabilities`
-   (`POST https://lk.vibemarketolog.ru/api/mcp`, без токена).
-2. Проверяет требуемые поля, неизвестные поля (это и ловит
-   `image_input` на видео-модели), значения `enum`, лимиты длины/размера
-   массива, числовые диапазоны и группы `mutually_exclusive`.
-3. Если всё ок и задан `VIBE_API_TOKEN` — опционально дублирует проверку
-   серверным дран-раном `POST /generate/estimate` (тоже бесплатным).
-
-### Использование
-
-```bash
-# список моделей и цен по типу
-python preflight.py list --type video
-
-# локальная проверка запроса — без сети, без токена
-python preflight.py check --type video --model minimax-h3 \
-  --params '{"prompt":"кофе на столе","h3_mode":"image","reference_image_urls":["https://x/1.jpg","https://x/2.jpg"]}'
-
-# та самая задокументированная ошибка — отклоняется ДО списания
-python preflight.py check --type video --model minimax-h3 \
-  --params '{"image_input":"https://x/1.jpg"}'
-
-# локальная проверка + серверный dry-run (нужен VIBE_API_TOKEN)
-export VIBE_API_TOKEN=oc_...
-python preflight.py estimate --type image --model z-image \
-  --params '{"prompt":"баннер кофейни"}'
-
-# принудительно обновить кэш /capabilities (кэш живёт 24 часа)
-python preflight.py refresh
-```
-
-### Тесты
-
-Офлайн, без сети — на датированном снапшоте `/capabilities`
-(`examples/capabilities.sample.json`, получен 2026-08-08):
-
-```bash
-python -m unittest test_preflight -v
-```
-
-8/8 проходят, включая явный тест на задокументированную ошибку
-`image_input` на видео-модели.
-
----
-
-## Часть 2. Документация для агентов (`tools/build_docs.py`)
-
-### Проблема
-
-`agent-api` — одна страница на ~150 КБ HTML (≈85 КБ текста), где
-вперемешку идут changelog, аутентификация, MCP, лимиты, справочник
-эндпоинтов, параметры 40+ моделей, вебхуки, коды ошибок и FAQ. Агенту,
-которому нужно узнать один параметр одной модели, приходится
-прочитать (и заплатить за токены) всю страницу целиком — при том, что
-сама платформа уже опубликовала эти же данные машиночитаемо
-(`GET /capabilities`), просто человеческая страница об этом не
-структурирована.
-
-### Решение
-
-`tools/fetch_docs.py` берёт живую страницу (она серверно рендерится,
-браузер не нужен), `tools/build_docs.py` парсит её HTML (20 секций по
-`<h2>`, стандартный `html.parser` из stdlib — без внешних зависимостей)
-и генерирует:
-
-- **`docs/*.md`** — 19 файлов, один на секцию (`01-аутентификация.md`
-  … `19-программное-управление-рекламой.md`). Секция «Upload media» —
-  1,9 КБ вместо 85 КБ всей страницы.
-- **`docs/index.json`** / **`docs/endpoints.json`** — предвычисленный
-  индекс: ключевые слова и code-span'ы (имена методов/параметров/моделей)
-  на секцию + разобранная таблица эндпоинтов (метод/путь/описание).
-  Строится один раз при сборке — инструмент поиска (часть 3) не
-  перечитывает и не перепарсивает markdown на каждый запрос, только
-  держит эти файлы в памяти.
-- **`llms.txt`** — индекс по конвенции [llms.txt](https://llmstxt.org/):
-  заголовок, врезка, ссылки на все секции с однострочным описанием.
-  Агент читает это первым и решает, что фетчить дальше.
-- **`llms-full.txt`** — всё содержимое одним чистым markdown-файлом
-  (118 КБ вместо 178 КБ HTML) — для тех, кому нужно сразу всё, но без
-  навигации/CSS/JS исходной страницы.
-- **`site/*.html`** — статическая вики для людей: общий сайдбар,
-  спокойная цветовая схема (светлая/тёмная по `prefers-color-scheme`),
-  без сборки и зависимостей — работает от `python -m http.server`.
-
-Важно: контент нигде не переписан руками — он программно вытащен из
-опубликованного HTML, поэтому не может разойтись с источником. При
-обновлении доков команда `fetch_docs.py && build_docs.py` просто
-пересобирает всё заново.
-
-### Использование
-
-```bash
-python tools/fetch_docs.py                 # снимок живой страницы в raw/
-python tools/build_docs.py                  # docs/, llms.txt, llms-full.txt, site/
-
-cd site && python -m http.server 8080       # локальный просмотр вики
-```
-
-### Что стоит знать о реализации
-
-`build_docs.py` — самодостаточный: свой мини-парсер HTML→дерево
-(`html.parser` из stdlib) и свой мини-рендерер markdown→HTML для того
-подмножества markdown, которое сам же генерирует (заголовки, списки,
-таблицы, fenced code, blockquote, `**bold**`/`` `code` ``/`[a](url)`).
-Это не универсальный конвертер — он рассчитан на структуру именно этой
-страницы; если платформа сменит вёрстку доков, парсер потребует
-доработки (в этом и смысл: 150 строк специализированного кода вместо
-тяжёлой зависимости).
-
-Один найденный и исправленный по пути баг: ячейки таблиц с буквальным
-`|` внутри (например, `image | text | video | voice | music`) ломали
-парсинг markdown-таблиц — исправлено экранированием `\|` при генерации
-и учётом экранирования при обратном парсинге в HTML.
-
----
-
-## Часть 3. MCP-сервер (`tools/mcp_server.py`)
-
-### Проблема
-
-Части 1 и 2 сами по себе всё ещё требуют, чтобы агент либо прочитал
-файл документации целиком, либо вручную вызвал `preflight.py` как CLI.
-Хочется, чтобы агент мог **спросить напрямую** — «какой эндпоинт
-отвечает за баланс», «какая схема у modelname», «валиден ли вот этот
-запрос» — и сразу получить ответ, без чтения структуры проекта и без
-угадывания, какой файл открыть.
-
-Отдельная задача — совместимость: чтобы это работало из коробки в
-Claude Code, Cursor, Claude Desktop и любом другом MCP-клиенте, без
-`pip install` / `npm install` и без переписывания под каждый клиент
-отдельно.
-
-### Решение
-
-`tools/mcp_server.py` — MCP-сервер на **чистом stdlib**, без
-зависимости от пакета `mcp` и без сети (кроме двух тулов, которым
-нужны живые данные — `describe_model` и `check_request`, обе бьют в
-открытый, без токена, `GET /capabilities`). Транспорт — stdio
-(newline-delimited JSON-RPC 2.0, как того требует спецификация MCP),
-поэтому единственное условие для запуска — Python на PATH; никакого
-`npx`/`uvx`/скачивания при первом запуске.
-
-Инструменты:
-
-| Тул | Что делает |
+| Component | What it does |
 | --- | --- |
-| `list_sections` | оглавление: id/заголовок/однострочное summary по всем 19 секциям |
-| `search_docs` | поиск по `docs/index.json` (ключевые слова + имена методов/моделей/параметров) — быстрее чтения `llms-full.txt` |
-| `fetch_doc` | полный markdown одной секции по id |
-| `find_endpoint` | точечный поиск по разобранной таблице эндпоинтов (метод/путь/описание) |
-| `describe_model` | живая схема модели из `/capabilities` + ссылка на секцию доков с деталями |
-| `check_request` | тот же валидатор, что и в `preflight.py check` — теперь агенту не нужно знать про CLI, можно вызвать как тул |
+| [`tools/mcp_server.py`](tools/mcp_server.py) | MCP server exposing docs search/fetch and request validation as tools |
+| [`tools/build_docs.py`](tools/build_docs.py) | Splits the monolithic docs page into per-section Markdown + a search index |
+| [`preflight.py`](preflight.py) | Standalone CLI: validates a `/generate` request locally, before any network call or spend |
 
-Ключевой момент по вашему запросу «быстро найти нужный метод, не
-перечитывая всю структуру»: `search_docs`/`find_endpoint` работают
-против **предвычисленного** `docs/index.json`/`docs/endpoints.json` —
-загружаются один раз при старте процесса, дальше каждый запрос — это
-просмотр небольшого списка в памяти, а не чтение файлов заново.
+All three are stdlib-only Python — no `pip install`, no `npx`, nothing
+to download at first run.
 
-### Запуск и подключение
-
-Сервер сам по себе:
+## Quick start
 
 ```bash
+git clone https://github.com/Alphy0835/vibemarketolog-agent-mcp
+cd vibemarketolog-agent-mcp
 python tools/mcp_server.py
 ```
 
-**Claude Code** — уже настроено: в корне репозитория лежит `.mcp.json`,
-Claude Code подхватывает его автоматически при открытии проекта
-(спросит разрешение на использование сервера один раз).
+That's the whole install. Requires Python 3.8+, nothing else.
 
-**Cursor** — аналогично, `.cursor/mcp.json` уже в репозитории, тот же
-формат.
+## Connecting an MCP client
 
-**Claude Desktop** — конфиг вне репозитория (`%APPDATA%\Claude\claude_desktop_config.json`
-на Windows, `~/Library/Application Support/Claude/claude_desktop_config.json`
-на macOS), путь до скрипта там должен быть абсолютным:
+### Claude Code
+
+A `.mcp.json` is committed at the repo root and is auto-discovered when
+you open the project — Claude Code will prompt once to approve the
+server.
 
 ```json
 {
   "mcpServers": {
     "vibemarketolog-agent-docs": {
       "command": "python",
-      "args": ["C:/путь/до/vibemarketolog-agent-preflight/tools/mcp_server.py"]
+      "args": ["tools/mcp_server.py"]
     }
   }
 }
 ```
 
-На macOS/Linux, если `python` не смотрит на Python 3, замените
-`"command": "python"` на `"python3"` — во всех трёх конфигах.
+### Cursor
 
-### Тесты
+Same shape, committed at `.cursor/mcp.json` — auto-discovered the same
+way.
 
-Офлайн (`describe_model`/`check_request` — на замоканном `fetch_capabilities`,
-как в части 1; остальные тулы бьют только по committed JSON-индексу):
+### Claude Desktop
 
-```bash
-python -m unittest test_mcp_server -v
+Claude Desktop's config lives outside the project
+(`%APPDATA%\Claude\claude_desktop_config.json` on Windows,
+`~/Library/Application Support/Claude/claude_desktop_config.json` on
+macOS), so the path must be absolute:
+
+```json
+{
+  "mcpServers": {
+    "vibemarketolog-agent-docs": {
+      "command": "python",
+      "args": ["/absolute/path/to/vibemarketolog-agent-mcp/tools/mcp_server.py"]
+    }
+  }
+}
 ```
 
-9/9 проходят. Отдельно прогнан честный end-to-end тест — сервер
-поднят как подпроцесс, через него по протоколу (initialize → tools/list
-→ tools/call) пройдены все шесть тулов, включая ту самую
-задокументированную ошибку `image_input`.
+On macOS/Linux, if `python` doesn't resolve to Python 3, use `"python3"`
+instead — in all three configs above.
 
----
+## Available tools
 
-## Что дальше
+| Tool | Purpose |
+| --- | --- |
+| `list_sections` | Table of contents: id / title / one-line summary for all 19 doc sections |
+| `search_docs` | Keyword search over a precomputed index — matches section titles and known method/param/model names |
+| `fetch_doc` | Full Markdown of one section, by id |
+| `find_endpoint` | Structured lookup over the REST endpoint table (method + path + description) |
+| `describe_model` | Live parameter schema for one model, straight from `GET /capabilities` (no auth), plus a pointer to the relevant doc section |
+| `check_request` | Validates a planned `/generate` request against the model's schema before sending it |
 
-- `--execute`-флаг в `preflight.py` для реального `POST /generate`
-  после успешной проверки (сейчас `estimate` только дран-ран —
-  осознанно, чтобы инструмент нельзя было случайно заставить тратить
-  деньги).
-- Обёртка над `POST /upload-media` в `preflight.py`, чтобы автоматически
-  превращать локальные файлы в стабильные URL перед подстановкой в
-  `image_urls` / `reference_image_urls` и т.п.
-- В `build_docs.py` — генерировать сравнительную таблицу моделей
-  (цена/лимиты/режимы) по каждому типу прямо из `/capabilities`, а не
-  только из текста страницы: два источника (проза + машиночитаемая
-  схема) можно сверять и подсвечивать расхождения.
-- В `mcp_server.py` — HTTP(Streamable)-транспорт в дополнение к stdio,
-  чтобы сервер могли использовать не только локальные MCP-клиенты, но
-  и удалённые (тот же паттерн, что у платформы: `/mcp` для OAuth-коннекторов
-  claude.ai/ChatGPT, `/api/mcp` для локальных агентов с Bearer-токеном).
-- Ранжирование в `search_docs` сейчас — простой keyword-overlap; для
-  большего корпуса документации имеет смысл BM25 или эмбеддинги, но
-  для текущих 19 секций это была бы преждевременная сложность.
+`search_docs` and `find_endpoint` run against `docs/index.json` and
+`docs/endpoints.json`, both precomputed at build time — the server
+loads them once at startup, so a lookup is an in-memory scan, not a
+re-parse of the doc corpus on every call.
+
+`check_request` calls the same validation function as the `preflight.py`
+CLI (see below) — the two never drift into different logic.
+
+### Example
+
+```json
+{"name": "check_request", "arguments": {
+  "type": "video", "model": "minimax-h3",
+  "params": {"image_input": "https://example.com/1.jpg"}
+}}
+```
+
+```json
+{
+  "ok": false,
+  "errors": [
+    "missing required field 'prompt'",
+    "field 'image_input' is not part of the 'minimax-h3' schema (known fields: aspect_ratio, duration, h3_mode, prompt, reference_audio_urls, reference_image_urls, reference_video_urls) -- likely sent for the wrong model/type; it will be silently ignored, not rejected, and you will still be billed"
+  ],
+  "warnings": [],
+  "hint": "h3_mode=image needs reference_image_urls (1st = opening frame, 2nd = closing frame)..."
+}
+```
+
+That's the platform's own documented #1 agent mistake — `image_input`
+is an image-model field; sending it to a video model doesn't error
+server-side, it silently runs text-to-video and still bills. Caught
+here for free, before any request leaves the machine.
+
+## Standalone CLI (`preflight.py`)
+
+Works independently of the MCP server, no account needed for
+validation:
+
+```bash
+python preflight.py list --type video
+python preflight.py check --type video --model minimax-h3 \
+  --params '{"prompt":"a coffee cup on a table","h3_mode":"image","reference_image_urls":["https://x/1.jpg","https://x/2.jpg"]}'
+
+# optional server-side dry-run cross-check, needs a token
+export VIBE_API_TOKEN=oc_...
+python preflight.py estimate --type image --model z-image --params '{"prompt":"coffee shop banner"}'
+```
+
+Fetches `GET /capabilities` through the open (no-token) MCP tool
+`list_capabilities`, caches it for 24h, and validates required fields,
+enum values, length/array limits, and mutually-exclusive field groups
+locally.
+
+## Docs toolkit (`tools/build_docs.py`)
+
+Regenerates everything in `docs/`, `site/`, `llms.txt`, and
+`llms-full.txt` from a fresh snapshot of the live docs page:
+
+```bash
+python tools/fetch_docs.py     # snapshot the live page into raw/
+python tools/build_docs.py     # docs/*.md, index.json, endpoints.json, llms.txt, llms-full.txt, site/
+```
+
+Output:
+
+- **`docs/*.md`** — one file per section (19 total). The "Upload media"
+  section is ~2 KB instead of the ~85 KB full page.
+- **`docs/index.json`** / **`docs/endpoints.json`** — the search index
+  the MCP server loads at startup.
+- **`llms.txt`** — an index following the
+  [llms.txt](https://llmstxt.org/) convention: title, blurb, and links
+  to every section with a one-line description.
+- **`llms-full.txt`** — everything concatenated as clean Markdown, for
+  clients that want it all in one fetch without the source page's
+  nav/CSS/JS.
+- **`site/*.html`** — a small static wiki (shared sidebar, light/dark
+  theme, zero build step — `python -m http.server` and open it).
+
+Nothing in `docs/`, `llms.txt`, or `site/` is hand-authored — it's
+parsed straight out of the platform's own published HTML with a small
+`html.parser`-based converter, so it can't drift from the source.
+Re-running the two commands above after a docs update just re-splits
+the new page.
+
+## Development
+
+```bash
+python -m unittest discover -p "test_*.py" -v
+```
+
+17 tests, fully offline (network-dependent calls run against a dated
+`examples/capabilities.sample.json` fixture, monkeypatched in):
+
+- `test_preflight.py` — 8 tests covering the validator, including the
+  documented `image_input` mistake, mutually-exclusive fields, enum and
+  length limits.
+- `test_mcp_server.py` — 9 tests covering every MCP tool.
+
+## Repository layout
+
+```
+preflight.py              CLI validator
+test_preflight.py
+tools/
+  fetch_docs.py            snapshots the live docs page
+  build_docs.py            splits it into docs/*.md + index + llms.txt/llms-full.txt + site/
+  mcp_server.py            MCP server (stdio, stdlib only)
+test_mcp_server.py
+docs/                      generated per-section Markdown + index.json + endpoints.json
+site/                      generated static wiki
+raw/                       dated HTML snapshots the build reads from
+examples/                  offline test fixture (capabilities.json snapshot)
+.mcp.json, .cursor/mcp.json  client auto-discovery configs
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
