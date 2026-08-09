@@ -1,0 +1,26 @@
+{
+  "snapshot": "2026-08-08",
+  "source": "https://lk.vibemarketolog.ru/docs/agent-api",
+  "corpus_sha256": "43f20210590e0e74cf19f802197f8c69cdf4791384aad448af04a379d4efb2f6",
+  "files": {
+    "docs/01-аутентификация.md": "87dedcc06335fb5a50ca72597928715a767f5f955d215fa276cd942c81780f9f",
+    "docs/02-mcp-подключение-в-claude-и-chatgpt.md": "f978e05a7eca1d3c0bebbeeb7e8ec16a4354a0ce3fb00a2c0af9446db1cf3b6e",
+    "docs/03-лимиты-и-скоупы.md": "d0cdbf0372835a530bbb30a749df362759922984f42f8fd9b6998be143843330",
+    "docs/04-endpoint-reference.md": "f79bbb22cd36e1cd480d98425076c68619e371ca9d95b10ac6452449bdb34b20",
+    "docs/05-генерация-общая-модель.md": "48b00a513cc46fb34f59356cb3d4de15228b4d778fef171f924db3f3a86db07d",
+    "docs/06-видео-модели-параметры-и-примеры.md": "52068a45334a619b1c56273017fbb48a76cf80ddde01f8f97dbd73fd2596e2fd",
+    "docs/07-текстовые-модели-typetext.md": "3cf2dde1def445c12f3cbf393712b32e3db57dba2bc1f70272571ca388ce3062",
+    "docs/08-изображения-звук-музыка.md": "4f391801b784ec6b56aa529c6dedca42e91eda79ed396759b1b4b084c15af845",
+    "docs/09-upload-media.md": "1777dc6187de008fdf2d2e9069aecd50c881be1933ecc51d2941a6bbcf33fc25",
+    "docs/10-webhook-callback.md": "52b1f1ef41ac2cfcf8962da7e033d7c336dd80d00ed38d562e67df9c1bfd5e54",
+    "docs/11-pre-charge-validation-и-коды-ошибок.md": "fe6fa28d5193dc41da10f3aa7bf283e3217e00d359a11adae8060c56a1920a06",
+    "docs/12-strict-mode-защита-от-лишних-списаний.md": "5b0adc3aeb2cc951f591098f5e905f1b06895f8de27ed91fb5599842c1acf260",
+    "docs/13-dry-run-post-generateestimate.md": "68678718a04d968ae95546e2440a2e1323752269d7ffe5c8698c602cc1521c59",
+    "docs/14-webhook-self-test-post-webhook-test.md": "69b672193e52df03c02c4f62c5af2376cd5fdcce9c78708e48f04891c35f043a",
+    "docs/15-pixel-fidelity-при-редактировании-изображений.md": "88788b88ec930b91f2c08b8b2a319775b463467997f14b9b4118b6e500bad738",
+    "docs/16-входящие-сообщения-inbox-bitrix24-и-другие-каналы.md": "acfdd4ff6775c712cb0bb0ffa44c1d51066562a33d136a27624d59aead2e878a",
+    "docs/17-brand-voice-профиль-бренда-для-генераций.md": "3c6d925444f6d6147d9ed198ca16032e74c35de878d7d75afda2fad7c0cd68c2",
+    "docs/18-faq-для-агентов.md": "9ecf945b8ae974b9bcda97b5bc93c9f1b713a5c0eb6b0e3a0d793118bd013f52",
+    "docs/19-программное-управление-рекламой.md": "1a2e9e585de9597a3e1b5cbf0f952982c6bcd28c02b520db6642179eadca8d1f"
+  }
+}

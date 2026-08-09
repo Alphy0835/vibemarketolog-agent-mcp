@@ -57,6 +57,7 @@ Usage (needs VIBE_API_TOKEN):
     python preflight.py webhook-test --callback-url https://your-host/webhook
 """
 import argparse
+import difflib
 import hashlib
 import hmac
 import json
@@ -80,13 +81,79 @@ CACHE_TTL_SECONDS = 24 * 3600
 RETRY_BACKOFF = [1, 2, 4, 8]
 RETRY_MAX_ATTEMPTS = 5
 
+# POST /generate with type=text is synchronous -- the model's whole answer comes
+# back in the same response, and with a large max_tokens (+ thinking=true) that
+# can legitimately take minutes. A short read timeout there doesn't fail safe:
+# the server has already accepted and billed the call, the client just stops
+# listening. Give spending calls their own, much longer budget.
+DEFAULT_TIMEOUT = 20
+GENERATE_TIMEOUT = 300
 
-def _http_json(method, url, payload=None, headers=None, timeout=20):
+
+class VibeApiError(Exception):
+    """An API or network failure.
+
+    Deliberately an Exception and not SystemExit: this module is imported by
+    tools/mcp_server.py, which runs as a long-lived process serving an MCP
+    client. A SystemExit here would unwind past that server's `except
+    Exception` handler (SystemExit derives from BaseException) and kill the
+    whole server on something as routine as a 402 or an expired token. Callers
+    that want process exit -- i.e. the CLI in main() -- opt into it explicitly.
+
+    `may_have_charged` is set when the failure happened on a call that spends
+    balance and whose outcome is therefore unknown: the request may have
+    reached the server, run, and billed before the connection died.
+    """
+
+    def __init__(self, message, status=None, body=None, url=None, may_have_charged=False):
+        super().__init__(message)
+        self.status = status
+        self.body = body
+        self.url = url
+        self.may_have_charged = may_have_charged
+
+    def as_dict(self):
+        out = {"error": str(self)}
+        if self.status is not None:
+            out["status"] = self.status
+        if self.may_have_charged:
+            out["may_have_charged"] = True
+        return out
+
+
+def _retry_after_seconds(http_error, body_text, attempt):
+    """Retry-After header, else a `retry_after` field in the JSON body, else
+    the docs' fixed 1/2/4/8s schedule."""
+    retry_hdr = http_error.headers.get("Retry-After") if http_error.headers else None
+    if retry_hdr:
+        try:
+            return float(retry_hdr)
+        except ValueError:
+            pass
+    try:
+        return float(json.loads(body_text).get("retry_after"))
+    except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
+        return RETRY_BACKOFF[min(attempt, len(RETRY_BACKOFF) - 1)]
+
+
+def _http_json(method, url, payload=None, headers=None, timeout=DEFAULT_TIMEOUT, spends=False):
+    """Send one JSON request, with the docs' retry schedule.
+
+    `spends=True` marks a call that moves money (POST /generate). Such a call
+    is NOT retried on a timeout, a dropped connection, or a 503: any of those
+    can happen *after* the server accepted, ran, and billed the request, so an
+    automatic retry is a duplicate-charge generator. 429 is still retried --
+    a rate-limited request is rejected before it does any work, so replaying
+    it is safe. Everything else (GETs, the free dry-run, webhook-test) is
+    idempotent enough to retry on all of the above.
+    """
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    # A connection error/timeout on this call leaves the caller unsure whether
-    # the server ever saw (and billed) the request -- flag that explicitly for
-    # /generate instead of silently inviting a duplicate-spend retry.
-    is_generate_call = method == "POST" and url.rstrip("/").endswith("/generate")
+    charge_note = (
+        " -- this call spends balance and its outcome is UNKNOWN: the request may "
+        "have reached the server, run, and been billed before the connection died. "
+        "Do not retry it blindly -- check `preflight.py balance` (or the platform's "
+        "generation history) first."
+    )
     for attempt in range(RETRY_MAX_ATTEMPTS):
         req = urllib.request.Request(url, data=data, method=method)
         if data is not None:
@@ -99,51 +166,44 @@ def _http_json(method, url, payload=None, headers=None, timeout=20):
                 return json.loads(body) if body else {}
         except urllib.error.HTTPError as e:
             body_text = e.read().decode("utf-8", errors="replace")
-            if e.code in (429, 503) and attempt < RETRY_MAX_ATTEMPTS - 1:
-                wait = None
-                retry_hdr = e.headers.get("Retry-After") if e.headers else None
-                if retry_hdr:
-                    try:
-                        wait = float(retry_hdr)
-                    except ValueError:
-                        wait = None
-                if wait is None:
-                    try:
-                        wait = float(json.loads(body_text).get("retry_after"))
-                    except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
-                        wait = RETRY_BACKOFF[min(attempt, len(RETRY_BACKOFF) - 1)]
+            retryable = e.code == 429 or (e.code == 503 and not spends)
+            if retryable and attempt < RETRY_MAX_ATTEMPTS - 1:
+                wait = _retry_after_seconds(e, body_text, attempt)
                 print(f"  ...HTTP {e.code}, retrying in {wait:.0f}s (attempt {attempt + 1}/{RETRY_MAX_ATTEMPTS})", file=sys.stderr)
                 time.sleep(wait)
                 continue
-            raise SystemExit(f"HTTP {e.code} from {url}:\n{body_text}")
+            note = charge_note if (spends and e.code == 503) else ""
+            raise VibeApiError(
+                f"HTTP {e.code} from {url}:\n{body_text}{note}",
+                status=e.code, body=body_text, url=url,
+                may_have_charged=spends and e.code == 503,
+            )
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            if attempt < RETRY_MAX_ATTEMPTS - 1:
+            if not spends and attempt < RETRY_MAX_ATTEMPTS - 1:
                 wait = RETRY_BACKOFF[min(attempt, len(RETRY_BACKOFF) - 1)]
                 print(f"  ...network error ({e}), retrying in {wait}s (attempt {attempt + 1}/{RETRY_MAX_ATTEMPTS})", file=sys.stderr)
                 time.sleep(wait)
                 continue
-            note = (
-                " -- this was POST /generate: the request may or may not have "
-                "reached the server and been billed. Do not blindly retry -- run "
-                "`preflight.py balance` (or check the platform's generation "
-                "history) before calling /generate again with the same params."
-                if is_generate_call else ""
+            attempts = attempt + 1
+            raise VibeApiError(
+                f"Network error calling {url} after {attempts} attempt(s): {e}"
+                + (charge_note if spends else ""),
+                url=url, may_have_charged=spends,
             )
-            raise SystemExit(f"Network error calling {url} after {RETRY_MAX_ATTEMPTS} attempts: {e}{note}")
-    raise SystemExit(f"Gave up after {RETRY_MAX_ATTEMPTS} attempts: {url}")
+    raise VibeApiError(f"Gave up after {RETRY_MAX_ATTEMPTS} attempts: {url}", url=url)
 
 
-def _post_json(url, payload, headers=None, timeout=20):
-    return _http_json("POST", url, payload, headers, timeout)
+def _post_json(url, payload, headers=None, timeout=DEFAULT_TIMEOUT, spends=False):
+    return _http_json("POST", url, payload, headers, timeout, spends=spends)
 
 
-def _get_json(url, headers=None, timeout=20):
+def _get_json(url, headers=None, timeout=DEFAULT_TIMEOUT):
     return _http_json("GET", url, None, headers, timeout)
 
 
 def _post_multipart(url, filepath, field_name="file", headers=None, timeout=60):
     if not os.path.isfile(filepath):
-        raise SystemExit(f"File not found: {filepath}")
+        raise VibeApiError(f"File not found: {filepath}")
     boundary = uuid.uuid4().hex
     filename = os.path.basename(filepath)
     mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
@@ -156,24 +216,45 @@ def _post_multipart(url, filepath, field_name="file", headers=None, timeout=60):
         f"Content-Type: {mime}\r\n\r\n"
     ).encode("utf-8") + file_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
 
-    req = urllib.request.Request(url, data=body, method="POST")
-    req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
-    for k, v in (headers or {}).items():
-        req.add_header(k, v)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"HTTP {e.code} from {url}:\n{e.read().decode('utf-8', errors='replace')}")
+    # Upload is free and idempotent (it returns a fresh URL each time), so it
+    # gets the same 429/503 retry treatment as the JSON GETs.
+    for attempt in range(RETRY_MAX_ATTEMPTS):
+        req = urllib.request.Request(url, data=body, method="POST")
+        req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+        for k, v in (headers or {}).items():
+            req.add_header(k, v)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body_text = e.read().decode("utf-8", errors="replace")
+            if e.code in (429, 503) and attempt < RETRY_MAX_ATTEMPTS - 1:
+                wait = _retry_after_seconds(e, body_text, attempt)
+                print(f"  ...HTTP {e.code}, retrying in {wait:.0f}s (attempt {attempt + 1}/{RETRY_MAX_ATTEMPTS})", file=sys.stderr)
+                time.sleep(wait)
+                continue
+            raise VibeApiError(f"HTTP {e.code} from {url}:\n{body_text}", status=e.code, body=body_text, url=url)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt < RETRY_MAX_ATTEMPTS - 1:
+                wait = RETRY_BACKOFF[min(attempt, len(RETRY_BACKOFF) - 1)]
+                print(f"  ...network error ({e}), retrying in {wait}s (attempt {attempt + 1}/{RETRY_MAX_ATTEMPTS})", file=sys.stderr)
+                time.sleep(wait)
+                continue
+            raise VibeApiError(f"Network error uploading to {url}: {e}", url=url)
+    raise VibeApiError(f"Gave up after {RETRY_MAX_ATTEMPTS} attempts: {url}", url=url)
+
+
+MISSING_TOKEN_MESSAGE = (
+    "VIBE_API_TOKEN is not set -- this command calls an authenticated endpoint. "
+    "Get a key at https://lk.vibemarketolog.ru/#agent -> API-ключи, then export it "
+    "in your shell (never commit it to a file)."
+)
 
 
 def _token():
     token = os.environ.get("VIBE_API_TOKEN")
     if not token:
-        raise SystemExit(
-            "Set VIBE_API_TOKEN to use this command -- it calls an authenticated "
-            "endpoint. Get a key at https://lk.vibemarketolog.ru/#agent -> API-ключи."
-        )
+        raise VibeApiError(MISSING_TOKEN_MESSAGE)
     return token
 
 
@@ -198,9 +279,15 @@ def fetch_capabilities(force_refresh=False):
         },
     )
     if "error" in resp:
-        raise SystemExit(f"MCP error: {resp['error']}")
-    text = resp["result"]["content"][0]["text"]
-    caps = json.loads(text)
+        raise VibeApiError(f"MCP error from {MCP_URL}: {resp['error']}", url=MCP_URL)
+    try:
+        text = resp["result"]["content"][0]["text"]
+        caps = json.loads(text)
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as e:
+        raise VibeApiError(
+            f"Unexpected list_capabilities response shape from {MCP_URL} ({e}). "
+            "The platform may have changed the tool's output format.", url=MCP_URL
+        )
 
     os.makedirs(CACHE_DIR, exist_ok=True)
     with open(CACHE_FILE, "w", encoding="utf-8") as f:
@@ -216,9 +303,53 @@ def _parse_range(spec):
     return float(m.group(1)), float(m.group(2))
 
 
+def _limit_target(lim_key):
+    """A limits key -> (field it constrains, 'max' | 'min').
+
+    'prompt_max' -> ('prompt', 'max'); 'layers_min' -> ('layers', 'min');
+    a bare 'max_tokens' or 'image_input' -> itself, as an upper bound.
+    """
+    if lim_key.endswith("_max"):
+        return lim_key[:-4], "max"
+    if lim_key.endswith("_min"):
+        return lim_key[:-4], "min"
+    return lim_key, "max"
+
+
+def _is_number(value):
+    # bool is an int subclass in Python; a True/False flag is not a magnitude.
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _where_else_is_field(caps, field, current_type, current_model):
+    """Find which other type/model actually accepts `field`.
+
+    This is what turns 'unknown field' into an actionable message: the
+    documented #1 agent mistake (image_input on a video model) is a field
+    that is perfectly real -- just for a different type. Saying *where* it
+    is real is the difference between the agent guessing and the agent
+    fixing it.
+    """
+    hits = []
+    for type_name, models in (caps.get("models") or {}).items():
+        if not isinstance(models, dict):
+            continue
+        names = [
+            m for m, s in models.items()
+            if isinstance(s, dict) and field in set(s.get("required", [])) | set(s.get("optional", []))
+            and not (type_name == current_type and m == current_model)
+        ]
+        if names:
+            hits.append((type_name, sorted(names)))
+    return hits
+
+
 def validate(caps, type_, model, params):
     """Returns (errors: list[str], warnings: list[str], hint: str|None)."""
     errors, warnings = [], []
+
+    if not isinstance(params, dict):
+        return ([f"params must be a JSON object of field->value, got {type(params).__name__}"], [], None)
 
     type_models = caps.get("models", {}).get(type_)
     if type_models is None:
@@ -249,23 +380,40 @@ def validate(caps, type_, model, params):
     #    this model's schema, so it's silently ignored server-side while
     #    the request still runs (and bills) in some default mode.
     for field in sorted(params.keys() - known):
-        errors.append(
+        msg = (
             f"field '{field}' is not part of the '{model}' schema "
             f"(known fields: {', '.join(sorted(known)) or '-'}) "
-            f"-- likely sent for the wrong model/type; it will be silently "
-            f"ignored, not rejected, and you will still be billed"
+            f"-- it will be silently ignored, not rejected, and you will still be billed"
         )
+        elsewhere = _where_else_is_field(caps, field, type_, model)
+        if elsewhere:
+            where = "; ".join(
+                f"type='{t}' ({', '.join(ms[:4])}{', ...' if len(ms) > 4 else ''})"
+                for t, ms in elsewhere
+            )
+            msg += f". That field IS real, but for {where} -- you are on the wrong type/model"
+        else:
+            close = difflib.get_close_matches(field, sorted(known), n=2, cutoff=0.7)
+            if close:
+                msg += f". Did you mean {' or '.join(repr(c) for c in close)}?"
+        errors.append(msg)
 
     # 3. enum values
     for field, allowed in enums.items():
         if field in params and params[field] not in allowed:
             errors.append(f"'{field}'={params[field]!r} not in allowed values {allowed}")
 
-    # 4. limits: numeric caps (array length or scalar max), ranges, and *_max string-length caps
+    # 4. limits. A numeric limit constrains whichever shape the field has:
+    #    a string's length, an array's item count, or -- the case that used to
+    #    fall through -- a plain number's magnitude. That last one is not
+    #    cosmetic: motion-control-720p bills `ceil(min(max(video_duration,3),30)) * 15 RUB`
+    #    per second and caps video_duration_max at 30, and text models hold a
+    #    balance reserve sized by max_tokens. A string limit like '1-15s' or
+    #    '0.0-1.0' is a range, checked at both ends.
     for lim_key, lim_val in limits.items():
         if lim_key == "mutually_exclusive":
             continue
-        field = lim_key[:-4] if lim_key.endswith("_max") else lim_key
+        field, bound = _limit_target(lim_key)
         if field not in params:
             continue
         value = params[field]
@@ -275,8 +423,15 @@ def validate(caps, type_, model, params):
                 if len(value) > lim_val:
                     errors.append(f"'{field}' is {len(value)} chars, limit is {int(lim_val)}")
             elif isinstance(value, list):
-                if len(value) > lim_val:
+                if bound == "min" and len(value) < lim_val:
+                    errors.append(f"'{field}' has {len(value)} items, minimum is {int(lim_val)}")
+                elif bound == "max" and len(value) > lim_val:
                     errors.append(f"'{field}' has {len(value)} items, limit is {int(lim_val)}")
+            elif _is_number(value):
+                if bound == "min" and value < lim_val:
+                    errors.append(f"'{field}'={value} is below the minimum of {lim_val} ({lim_key})")
+                elif bound == "max" and value > lim_val:
+                    errors.append(f"'{field}'={value} exceeds the maximum of {lim_val} ({lim_key})")
         elif isinstance(lim_val, str):
             rng = _parse_range(lim_val)
             if rng:
@@ -331,7 +486,13 @@ def api_generate(token, type_, model, params, strict=False, callback_url=None):
         body["strict"] = True
     if callback_url:
         body["callback_url"] = callback_url
-    return _post_json(f"{AGENT_BASE}/generate", body, headers=_auth_headers(token))
+    # spends=True: never auto-retried on a timeout / dropped connection / 503.
+    # timeout=GENERATE_TIMEOUT: type=text answers synchronously and can run for
+    # minutes; giving up at 20s would abandon a call the server already billed.
+    return _post_json(
+        f"{AGENT_BASE}/generate", body, headers=_auth_headers(token),
+        timeout=GENERATE_TIMEOUT, spends=True,
+    )
 
 
 def api_generation_status(token, generation_id):
@@ -387,9 +548,12 @@ def cmd_list(args, caps):
         print(f"Unknown type '{args.type}'. Known: {', '.join(caps.get('types', []))}")
         return 1
     for name, spec in sorted(type_models.items()):
-        price = spec.get("price", "?")
-        desc = spec.get("description", "")
-        print(f"{name:28s} {price!s:>6} RUB  {desc}")
+        # Per-second models (motion-control-*, some video) carry price: null and
+        # a price_formula instead -- printing "None RUB" for those hides exactly
+        # the models whose cost depends on a parameter you are about to choose.
+        price = spec.get("price")
+        cost = f"{price!s:>8} RUB" if price is not None else f"{spec.get('price_formula', '?'):>12}"
+        print(f"{name:28s} {cost}  {spec.get('description', '')}")
     return 0
 
 
@@ -510,6 +674,9 @@ def cmd_webhook_test(args, caps):
     return 0
 
 
+NEEDS_CAPABILITIES = {"list", "check", "estimate", "generate", "refresh"}
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--refresh", action="store_true", help="force-refetch capabilities before running")
@@ -570,7 +737,6 @@ def main():
 
     parser = build_parser()
     args = parser.parse_args()
-    caps = fetch_capabilities(force_refresh=args.refresh or args.command == "refresh")
 
     handlers = {
         "list": cmd_list,
@@ -584,7 +750,24 @@ def main():
         "status": cmd_status,
         "webhook-test": cmd_webhook_test,
     }
-    sys.exit(handlers[args.command](args, caps))
+    # Only the commands that actually validate a request body need the model
+    # catalog. `balance` or `status` fetching /capabilities first is a pointless
+    # round-trip and an extra way for an unrelated command to fail.
+    # VibeApiError is the library-level failure type (see the class docstring:
+    # it is not SystemExit precisely so importers like the MCP server survive
+    # it). The CLI is the layer that turns it into an exit code.
+    try:
+        caps = {}
+        if args.command in NEEDS_CAPABILITIES or args.refresh:
+            caps = fetch_capabilities(force_refresh=args.refresh or args.command == "refresh")
+        code = handlers[args.command](args, caps)
+    except VibeApiError as e:
+        print(f"\n{e}", file=sys.stderr)
+        sys.exit(2)
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
+        sys.exit(130)
+    sys.exit(code)
 
 
 if __name__ == "__main__":

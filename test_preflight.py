@@ -105,11 +105,97 @@ class WebhookSignatureTests(unittest.TestCase):
         self.assertFalse(verify_webhook_signature("whsec_wrong_secret", body, signature))
 
 
+class NumericLimitTests(unittest.TestCase):
+    """Limits whose value is a bare number used to be checked only against
+    strings (length) and arrays (item count) -- a plain numeric parameter fell
+    straight through. That is not a cosmetic gap: motion-control-720p bills
+    `ceil(min(max(video_duration,3),30)) * 15 RUB` per second and caps
+    video_duration_max at 30, and a text model's balance reserve is sized by
+    max_tokens. Those are exactly the fields where an unchecked number costs
+    money."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(FIXTURE, encoding="utf-8") as f:
+            cls.caps = json.load(f)
+
+    def test_numeric_scalar_over_max_is_caught(self):
+        errors, _, _ = validate(self.caps, "video", "motion-control-720p", {
+            "character_image_url": "https://x/1.jpg",
+            "reference_video_url": "https://x/1.mp4",
+            "video_duration": 600,
+        })
+        self.assertTrue(any("video_duration" in e and "maximum" in e for e in errors), errors)
+
+    def test_numeric_scalar_within_max_passes(self):
+        errors, _, _ = validate(self.caps, "video", "motion-control-720p", {
+            "character_image_url": "https://x/1.jpg",
+            "reference_video_url": "https://x/1.mp4",
+            "video_duration": 10,
+        })
+        self.assertEqual(errors, [])
+
+    def test_max_tokens_over_model_limit_is_caught(self):
+        errors, _, _ = validate(self.caps, "text", "claude-opus-5", {
+            "prompt": "hi", "max_tokens": 999999,
+        })
+        self.assertTrue(any("max_tokens" in e for e in errors), errors)
+
+    def test_min_bound_is_enforced(self):
+        """`layers_min: 2` was never checked at all -- the old code only ever
+        stripped a `_max` suffix, so `layers_min` was looked up as a field
+        name, never found, and skipped."""
+        errors, _, _ = validate(self.caps, "image", "seedream-5-pro-layers", {
+            "prompt": "x", "layers": 1,
+        })
+        self.assertTrue(any("layers" in e and "minimum" in e for e in errors), errors)
+
+    def test_booleans_are_not_treated_as_magnitudes(self):
+        """bool is an int subclass in Python; `strict: True` must not be
+        compared against a numeric cap."""
+        errors, _, _ = validate(self.caps, "text", "claude-opus-5", {
+            "prompt": "hi", "thinking": True,
+        })
+        self.assertFalse(any("thinking" in e and "maximum" in e for e in errors), errors)
+
+
+class UnknownFieldGuidanceTests(unittest.TestCase):
+    """An unknown field is the documented #1 mistake class, so the message has
+    to be actionable, not just correct: say where the field IS valid."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(FIXTURE, encoding="utf-8") as f:
+            cls.caps = json.load(f)
+
+    def test_image_input_on_video_points_at_the_right_type(self):
+        errors, _, _ = validate(self.caps, "video", "minimax-h3", {
+            "prompt": "test", "image_input": "https://x/1.jpg",
+        })
+        msg = next(e for e in errors if "image_input" in e)
+        self.assertIn("type='image'", msg)
+
+    def test_typo_gets_a_did_you_mean(self):
+        errors, _, _ = validate(self.caps, "video", "minimax-h3", {
+            "prompt": "test", "aspect_ration": "16:9",
+        })
+        msg = next(e for e in errors if "aspect_ration" in e)
+        self.assertIn("aspect_ratio", msg)
+
+    def test_non_dict_params_is_an_error_not_a_crash(self):
+        errors, _, _ = validate(self.caps, "image", "z-image", ["prompt"])
+        self.assertTrue(any("must be a JSON object" in e for e in errors))
+
+
 class NetworkRetryTests(unittest.TestCase):
-    """_http_json must retry on connection-level failures (URLError/timeout),
-    not just HTTP 429/503 -- and must warn about ambiguous billing state
-    specifically for POST /generate, since a network failure there leaves the
-    caller unsure whether the server already ran (and charged) the request."""
+    """Retry policy. Idempotent calls retry on connection-level failures and
+    on 429/503. A call that spends balance does NOT: a timeout or a dropped
+    connection can happen *after* the server accepted, ran and billed the
+    request, so retrying it automatically is a duplicate-charge generator.
+    (POST /generate with type=text is synchronous and can legitimately run for
+    minutes -- a timeout there is expected, not exceptional.) 429 stays
+    retryable even for spending calls: a rate-limited request is rejected
+    before it does any work."""
 
     def setUp(self):
         self._orig_urlopen = preflight.urllib.request.urlopen
@@ -120,49 +206,105 @@ class NetworkRetryTests(unittest.TestCase):
         preflight.urllib.request.urlopen = self._orig_urlopen
         preflight.time.sleep = self._orig_sleep
 
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
     def test_retries_on_connection_error_then_succeeds(self):
         calls = {"n": 0}
-
-        class FakeResponse:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
-            def read(self):
-                return b'{"ok": true}'
 
         def fake_urlopen(req, timeout=20):
             calls["n"] += 1
             if calls["n"] < 3:
                 raise urllib.error.URLError("connection reset")
-            return FakeResponse()
+            return self.FakeResponse()
 
         preflight.urllib.request.urlopen = fake_urlopen
         result = preflight._http_json("GET", "https://lk.vibemarketolog.ru/api/agent/me")
         self.assertEqual(result, {"ok": True})
         self.assertEqual(calls["n"], 3)
 
-    def test_gives_up_after_max_attempts_with_ambiguous_billing_note_for_generate(self):
+    def test_spending_call_is_never_retried_on_a_network_error(self):
+        calls = {"n": 0}
+
         def fake_urlopen(req, timeout=20):
-            raise urllib.error.URLError("connection reset")
+            calls["n"] += 1
+            raise TimeoutError("read timed out")
 
         preflight.urllib.request.urlopen = fake_urlopen
-        with self.assertRaises(SystemExit) as ctx:
+        with self.assertRaises(preflight.VibeApiError) as ctx:
             preflight._http_json(
-                "POST", "https://lk.vibemarketolog.ru/api/agent/generate", payload={"type": "image"}
+                "POST", "https://lk.vibemarketolog.ru/api/agent/generate",
+                payload={"type": "image"}, spends=True,
             )
-        self.assertIn("may or may not have reached", str(ctx.exception))
+        self.assertEqual(calls["n"], 1)  # exactly one request left the machine
+        self.assertTrue(ctx.exception.may_have_charged)
+        self.assertIn("UNKNOWN", str(ctx.exception))
 
-    def test_gives_up_after_max_attempts_without_billing_note_for_non_generate_call(self):
+    def test_api_generate_marks_itself_as_spending(self):
+        """Wiring check: the guard above is worthless if the real call site
+        forgets to pass spends=True."""
+        seen = {}
+
+        def fake_http_json(method, url, payload=None, headers=None, timeout=None, spends=False):
+            seen.update(method=method, url=url, spends=spends, timeout=timeout)
+            return {"generation_id": 1}
+
+        orig = preflight._http_json
+        preflight._http_json = fake_http_json
+        try:
+            preflight.api_generate("oc_x", "image", "z-image", {"prompt": "x"})
+        finally:
+            preflight._http_json = orig
+        self.assertTrue(seen["spends"])
+        self.assertEqual(seen["timeout"], preflight.GENERATE_TIMEOUT)
+
+    def test_spending_call_still_retries_on_429(self):
+        calls = {"n": 0}
+
         def fake_urlopen(req, timeout=20):
-            raise urllib.error.URLError("connection reset")
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+            return self.FakeResponse()
 
         preflight.urllib.request.urlopen = fake_urlopen
-        with self.assertRaises(SystemExit) as ctx:
+        result = preflight._http_json(
+            "POST", "https://lk.vibemarketolog.ru/api/agent/generate",
+            payload={"type": "image"}, spends=True,
+        )
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(calls["n"], 2)
+
+    def test_failure_raises_vibeapierror_not_systemexit(self):
+        """The whole point of the exception type: tools/mcp_server.py catches
+        Exception, and SystemExit is not one -- a 402 used to kill the server
+        process instead of returning a tool error."""
+        def fake_urlopen(req, timeout=20):
+            raise urllib.error.HTTPError(req.full_url, 402, "Payment Required", {}, None)
+
+        preflight.urllib.request.urlopen = fake_urlopen
+        with self.assertRaises(preflight.VibeApiError) as ctx:
             preflight._http_json("GET", "https://lk.vibemarketolog.ru/api/agent/balance")
-        self.assertNotIn("may or may not have reached", str(ctx.exception))
+        self.assertEqual(ctx.exception.status, 402)
+        self.assertNotIsInstance(ctx.exception, SystemExit)
+
+
+class CapabilitiesFetchTests(unittest.TestCase):
+    def test_commands_that_do_not_validate_a_body_skip_capabilities(self):
+        """`balance` or `status` fetching the model catalog first is a pointless
+        round-trip and an extra way for an unrelated command to fail."""
+        self.assertNotIn("balance", preflight.NEEDS_CAPABILITIES)
+        self.assertNotIn("status", preflight.NEEDS_CAPABILITIES)
+        self.assertNotIn("whoami", preflight.NEEDS_CAPABILITIES)
+        self.assertIn("check", preflight.NEEDS_CAPABILITIES)
+        self.assertIn("generate", preflight.NEEDS_CAPABILITIES)
 
 
 class CLIDefaultsTests(unittest.TestCase):

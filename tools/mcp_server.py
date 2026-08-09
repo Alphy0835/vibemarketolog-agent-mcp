@@ -37,9 +37,9 @@ Claude Desktop). docs/index.json and docs/endpoints.json are precomputed
 by tools/build_docs.py at build time, so search/lookup never re-parses
 the doc corpus per request -- it's loaded once at process start.
 """
+import difflib
 import json
 import os
-import re
 import sys
 import time
 
@@ -47,7 +47,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS_DIR = os.path.join(ROOT, "docs")
 
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import preflight  # noqa: E402 -- reuses fetch_capabilities()/validate()
+import docsearch  # noqa: E402 -- same tokenizer the index was built with
 
 SERVER_NAME = "vibemarketolog-agent-docs"
 SERVER_VERSION = "0.3.0"
@@ -66,77 +68,61 @@ INDEX = _load_json("index.json", {"sections": []})
 ENDPOINTS = _load_json("endpoints.json", [])
 SECTIONS_BY_ID = {s["id"]: s for s in INDEX.get("sections", [])}
 
+# The corpus is a dated snapshot of a page the platform keeps editing. An agent
+# that can't see the date will answer confidently from stale docs, so every
+# lookup result carries it -- the model can then decide to double-check against
+# the live page instead of trusting a six-month-old split.
+SNAPSHOT = INDEX.get("snapshot") or "unknown"
+CORPUS_STATS = docsearch.corpus_stats(INDEX.get("sections", []))
+
 
 # --------------------------------------------------------------------------
 # tool implementations -- plain functions, MCP framing is added below
 # --------------------------------------------------------------------------
 
-def tokenize(s):
-    return [w.lower() for w in re.findall(r"[\w/.\-]+", s or "") if len(w) > 1]
-
-
 def list_sections():
-    return [{"id": s["id"], "title": s["title"], "summary": s.get("summary", "")} for s in INDEX.get("sections", [])]
+    return {
+        "snapshot": SNAPSHOT,
+        "sections": [
+            {"id": s["id"], "title": s["title"], "summary": s.get("summary", "")}
+            for s in INDEX.get("sections", [])
+        ],
+    }
 
 
 def search_docs(query, limit=5):
-    q_tokens = tokenize(query)
-    results = []
-    for s in INDEX.get("sections", []):
-        score = 0
-        title_l = s["title"].lower()
-        kw_set = set(s.get("keywords", []))
-        for t in q_tokens:
-            if t in kw_set:
-                score += 3
-            elif any(t in kw for kw in kw_set):
-                score += 1
-            if t in title_l:
-                score += 2
-        if score > 0:
-            results.append({"id": s["id"], "title": s["title"], "file": s["file"], "snippet": s.get("summary", ""), "score": score})
-    results.sort(key=lambda r: -r["score"])
+    results = docsearch.search_sections(INDEX.get("sections", []), query, limit, CORPUS_STATS)
     if not results:
-        return {"results": [], "hint": "No keyword hits. Try list_sections for the full table of contents."}
-    return {"results": results[: max(1, int(limit or 5))]}
+        return {
+            "snapshot": SNAPSHOT,
+            "results": [],
+            "hint": "Nothing matched. Call list_sections for the full table of contents (19 entries, ~1.7k tokens), or retry with a term from the API itself (an endpoint path, a field name, a model id).",
+        }
+    return {"snapshot": SNAPSHOT, "results": results}
 
 
 def fetch_doc(doc_id):
     s = SECTIONS_BY_ID.get(doc_id)
     if not s:
-        return {"error": f"unknown id '{doc_id}'. Call list_sections or search_docs first."}
+        close = difflib.get_close_matches(doc_id or "", list(SECTIONS_BY_ID), n=3, cutoff=0.5)
+        msg = f"unknown id '{doc_id}'. Call list_sections or search_docs first."
+        if close:
+            msg += f" Closest ids: {', '.join(close)}."
+        return {"error": msg}
     with open(os.path.join(ROOT, s["file"]), encoding="utf-8") as f:
         content = f.read()
-    return {"id": doc_id, "title": s["title"], "file": s["file"], "content": content}
+    return {"id": doc_id, "title": s["title"], "file": s["file"], "snapshot": SNAPSHOT, "content": content}
 
 
 def find_endpoint(query, limit=5):
-    q = (query or "").strip().lower()
-    q_tokens = tokenize(query)
-    scored = []
-    for e in ENDPOINTS:
-        path_l = e["path"].lower()
-        desc_l = e["description"].lower()
-        score = 0
-        if q and q in path_l:
-            score += 5
-        for t in q_tokens:
-            if t in path_l:
-                score += 3
-            if t in desc_l:
-                score += 1
-            if t == e["method"].lower():
-                score += 2
-        if score > 0:
-            scored.append((score, e))
-    scored.sort(key=lambda x: -x[0])
-    out = []
-    for score, e in scored[: max(1, int(limit or 5))]:
-        hits = search_docs(e["path"] + " " + e["description"], limit=1).get("results", [])
-        out.append({**e, "section": hits[0]["id"] if hits else None})
-    if not out:
-        return {"results": [], "hint": "No endpoint matched. Call find_endpoint with no filter or list_sections('Endpoint reference')."}
-    return {"results": out}
+    hits = docsearch.search_endpoints(ENDPOINTS, query, limit)
+    if not hits:
+        return {
+            "snapshot": SNAPSHOT,
+            "results": [],
+            "hint": "No endpoint matched. Try a path fragment ('/generate', 'balance'), an HTTP method, or fetch_doc('endpoint-reference') for the whole table.",
+        }
+    return {"snapshot": SNAPSHOT, "results": hits}
 
 
 def describe_model(type_, model):
@@ -207,7 +193,14 @@ def execute_generation(type_, model, params, confirm, strict=True, callback_url=
     errors, warnings, hint = preflight.validate(caps, type_, model, params or {})
     if errors:
         return {"ok": False, "errors": errors, "warnings": warnings, "hint": hint, "note": "not sent to /generate -- fix these first"}
-    resp = preflight.api_generate(token, type_, model, params or {}, strict=strict, callback_url=callback_url)
+    try:
+        resp = preflight.api_generate(token, type_, model, params or {}, strict=strict, callback_url=callback_url)
+    except preflight.VibeApiError:
+        # Even a failed spend attempt can have moved the balance (the call may
+        # have been billed before the connection dropped -- see may_have_charged).
+        # Dropping the cache means the next get_account_info reports reality.
+        _account_info_cache["data"] = None
+        raise
     _account_info_cache["data"] = None  # balance just changed -- don't serve a stale cached figure
     return {"ok": True, "response": resp}
 
@@ -411,8 +404,12 @@ def handle(req):
         })
         return
 
-    if method in ("notifications/initialized", "notifications/cancelled") or req_id is None and method != "tools/list":
-        return  # notifications never get a response
+    if req_id is None:
+        return  # a notification (initialized, cancelled, ...) never gets a response
+
+    if method == "ping":
+        send({"jsonrpc": "2.0", "id": req_id, "result": {}})
+        return
 
     if method == "tools/list":
         send({"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}})
@@ -428,25 +425,25 @@ def handle(req):
             return
         try:
             result = fn(args)
-            is_error = isinstance(result, dict) and set(result.keys()) == {"error"}
-            send({
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=2)}],
-                    "isError": is_error,
-                },
-            })
-        except Exception as e:  # tool-execution error -> MCP error content, not a protocol error
-            send({
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {"content": [{"type": "text", "text": f"{type(e).__name__}: {e}"}], "isError": True},
-            })
+            is_error = isinstance(result, dict) and "error" in result
+        except preflight.VibeApiError as e:
+            # A refused or failed API call (401, 402, 422, network) is a normal
+            # outcome of a tool, not a reason to take the server down. It goes
+            # back as tool content the model can read and act on.
+            result, is_error = e.as_dict(), True
+        except Exception as e:
+            result, is_error = {"error": f"{type(e).__name__}: {e}"}, True
+        send({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=2)}],
+                "isError": is_error,
+            },
+        })
         return
 
-    if req_id is not None:
-        send({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Unknown method '{method}'"}})
+    send({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Unknown method '{method}'"}})
 
 
 def main():
@@ -456,7 +453,11 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
 
-    print(f"{SERVER_NAME} {SERVER_VERSION}: {len(INDEX.get('sections', []))} doc sections, {len(ENDPOINTS)} endpoints indexed", file=sys.stderr)
+    print(
+        f"{SERVER_NAME} {SERVER_VERSION}: {len(INDEX.get('sections', []))} doc sections, "
+        f"{len(ENDPOINTS)} endpoints, docs snapshot {SNAPSHOT}",
+        file=sys.stderr,
+    )
 
     for line in sys.stdin:
         line = line.strip()
@@ -466,7 +467,17 @@ def main():
             req = json.loads(line)
         except json.JSONDecodeError:
             continue
-        handle(req)
+        # Last-resort guard. A stdio MCP server that dies mid-session takes the
+        # client's whole connection with it, and the client has no way to tell a
+        # crash from a clean shutdown. Nothing reachable from a single request
+        # is worth that -- log it and keep serving.
+        try:
+            handle(req)
+        except Exception as e:
+            print(f"{SERVER_NAME}: unhandled {type(e).__name__} on {req.get('method')!r}: {e}", file=sys.stderr)
+            req_id = req.get("id") if isinstance(req, dict) else None
+            if req_id is not None:
+                send({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": f"Internal error: {type(e).__name__}"}})
 
 
 if __name__ == "__main__":
