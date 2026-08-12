@@ -29,6 +29,11 @@ _spec = importlib.util.spec_from_file_location(
 bench = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bench)
 
+_st_spec = importlib.util.spec_from_file_location(
+    "session_tokens", os.path.join(ROOT, "examples", "benchmark", "session_tokens.py"))
+sesstok = importlib.util.module_from_spec(_st_spec)
+_st_spec.loader.exec_module(sesstok)
+
 FIXTURE = os.path.join(ROOT, "examples", "capabilities.sample.json")
 
 
@@ -351,6 +356,91 @@ class AgentLoopTests(unittest.TestCase):
         self.assertFalse(verdict["valid"])
         self.assertTrue(any("image_input" in e for e in verdict["errors"]))
         self.assertEqual(r["tool_calls"]["submit_generation"], 1)
+
+
+class SessionTranscriptTests(unittest.TestCase):
+    """session_tokens.py reads Claude Code transcripts for the subscription
+    run (SUBSCRIPTION.md). It reports numbers that will be published, so the
+    arithmetic gets pinned down here rather than trusted."""
+
+    LINES = [
+        {"type": "assistant", "message": {
+            "model": "claude-opus-5",
+            "usage": {"input_tokens": 10, "cache_creation_input_tokens": 1000,
+                      "cache_read_input_tokens": 5000, "output_tokens": 200},
+            "content": [{"type": "tool_use", "name": "search_docs"},
+                        {"type": "text", "text": "..."}]}},
+        {"type": "assistant", "message": {
+            "model": "claude-opus-5",
+            "usage": {"input_tokens": 5, "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 6000, "output_tokens": 100},
+            "content": [{"type": "tool_use", "name": "search_docs"}]}},
+        {"type": "user", "message": {"content": "no usage here"}},
+    ]
+
+    def _write(self, lines, extra=""):
+        fd, path = tempfile.mkstemp(suffix=".jsonl")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            for rec in lines:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.write(extra)
+        self.addCleanup(os.unlink, path)
+        return path
+
+    def test_sums_usage_and_counts_tools(self):
+        s = sesstok.read_session(self._write(self.LINES))
+        self.assertEqual(s["turns"], 2)          # the user line has no usage
+        self.assertEqual(s["input"], 15)
+        self.assertEqual(s["cache_creation"], 1000)
+        self.assertEqual(s["cache_read"], 11000)
+        self.assertEqual(s["output"], 300)
+        self.assertEqual(s["tools"], {"search_docs": 2})
+        self.assertEqual(s["model"], "claude-opus-5")
+
+    def test_context_counts_every_token_the_model_processed(self):
+        s = sesstok.read_session(self._write(self.LINES))
+        self.assertEqual(s["context"], 15 + 1000 + 11000)
+
+    def test_billable_discounts_cache_reads(self):
+        """Reporting context as if it were all billed would overstate the cost
+        of the arm that loads a big page once and then re-reads it cached --
+        which is the naive arm. Overstating against yourself is still wrong."""
+        s = sesstok.read_session(self._write(self.LINES))
+        self.assertEqual(s["billable"], round(15 + 1000 + 11000 / 10))
+        self.assertLess(s["billable"], s["context"])
+
+    def test_a_half_written_last_line_does_not_crash_it(self):
+        """A live session is appended to while you read it."""
+        s = sesstok.read_session(self._write(self.LINES, extra='{"type": "assis'))
+        self.assertEqual(s["turns"], 2)
+
+    def test_output_tokens_are_not_counted_as_context(self):
+        s = sesstok.read_session(self._write(self.LINES))
+        self.assertNotIn(s["output"], (s["context"] - (15 + 1000 + 11000),))
+        self.assertEqual(s["context"], 12015)
+
+
+class LongBriefTests(unittest.TestCase):
+    def test_long_brief_gives_away_nothing_about_the_tool_sets(self):
+        """Same rule as the short brief: the arms differ in tools, so the
+        brief must not name any."""
+        with open(os.path.join(ROOT, "examples", "benchmark", "LONG_BRIEF.md"),
+                  encoding="utf-8") as f:
+            body = f.read().split("-->")[-1]
+        for leak in ["search_docs", "fetch_doc", "check_request", "describe_model",
+                     "find_endpoint", "list_sections", "read_docs_page",
+                     "get_capabilities", "llms-full", "grep", "MCP", "mcp"]:
+            self.assertNotIn(leak, body, f"long brief mentions {leak}")
+
+    def test_long_brief_spans_several_type_schemas(self):
+        """The point of the long brief is that one docs page has to survive
+        many turns and several schemas; if it collapsed to one type it would
+        just be the short brief again."""
+        with open(os.path.join(ROOT, "examples", "benchmark", "LONG_BRIEF.md"),
+                  encoding="utf-8") as f:
+            body = f.read().lower()
+        for need in ["логотип", "ролик", "озвучк", "музык", "текст"]:
+            self.assertIn(need, body)
 
 
 class ReportTests(unittest.TestCase):
