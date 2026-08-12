@@ -1,0 +1,61 @@
+name: refresh-docs
+
+# The corpus is a dated snapshot of a page the platform keeps editing. Left
+# alone it goes stale silently -- the tools keep answering, just with last
+# quarter's parameters, which is worse than not answering at all. This job
+# re-fetches weekly and opens a PR when the page has actually changed, so an
+# update is a diff someone reviews rather than something nobody noticed.
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Snapshot the live docs page
+        run: python tools/fetch_docs.py
+
+      - name: Rebuild the corpus
+        # build_docs.py exits non-zero if the page stopped parsing the way it
+        # used to (too few sections, an empty endpoint table, a synonyms key
+        # pointing at a section that no longer exists). That is the signal that
+        # the platform restructured the page and the parser needs a human.
+        run: python tools/build_docs.py
+
+      - name: Run the suite against the fresh corpus
+        # The recall regression set runs against the real index, so a rebuild
+        # that quietly wrecks search quality fails here instead of shipping.
+        run: python -m unittest discover -p "test_*.py"
+        env:
+          PYTHONIOENCODING: utf-8
+          VIBE_API_TOKEN: ""
+
+      - name: Open a PR if anything changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: docs/refresh
+          title: "docs: refresh Agent API snapshot"
+          commit-message: "docs: refresh Agent API snapshot"
+          body: |
+            Automated weekly re-fetch of `lk.vibemarketolog.ru/docs/agent-api`.
+
+            The build's sanity checks and the search recall tests passed against
+            this snapshot. Review the diff under `docs/` before merging — a large
+            or structural change usually means the page was reorganised, which
+            can also mean `docs/synonyms.json` needs revisiting.
+
+            After merging, publish the corpus to the docs repo:
+
+                python tools/sync_docs_repo.py --target ../vibemarketolog-docs
+          delete-branch: true

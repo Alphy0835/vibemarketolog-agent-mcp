@@ -1,0 +1,52 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    # The whole toolchain is stdlib-only, so this is also the check that it
+    # stays that way: no pip install step exists to hide a new dependency.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.8", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the suite (offline, no token)
+        run: python -m unittest discover -p "test_*.py" -v
+        env:
+          PYTHONIOENCODING: utf-8
+          # Explicitly empty: every authenticated tool must fail closed rather
+          # than pick up a token from the runner environment.
+          VIBE_API_TOKEN: ""
+
+  corpus-is-reproducible:
+    # docs/, llms*.txt and site/ are generated from the committed HTML snapshot.
+    # If a rebuild produces something different from what is committed, either
+    # the build changed or someone hand-edited a generated file. Both need to
+    # be seen, not silently carried.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Rebuild from the committed snapshot
+        run: python tools/build_docs.py
+      - name: Fail if the rebuild differs from what is committed
+        run: |
+          if ! git diff --quiet; then
+            echo "::error::Rebuilding the corpus produced a different result than what is committed."
+            echo "Either re-run 'python tools/build_docs.py' and commit the output, or check whether"
+            echo "a generated file under docs/ was edited by hand."
+            git diff --stat
+            exit 1
+          fi

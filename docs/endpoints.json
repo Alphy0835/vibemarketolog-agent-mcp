@@ -2,96 +2,151 @@
   {
     "method": "GET",
     "path": "/me",
-    "description": "Информация о токене, балансы, Yandex OAuth"
+    "description": "Информация о токене, балансы, Yandex OAuth",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/balance",
-    "description": "Текущий баланс пользователя"
+    "description": "Текущий баланс пользователя",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/prices",
-    "description": "Полный прайс по моделям"
+    "description": "Полный прайс по моделям",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/capabilities",
-    "description": "**Самоописывающийся каталог**: все модели + их параметры + лимиты"
+    "description": "**Самоописывающийся каталог**: все модели + их параметры + лимиты",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/health",
-    "description": "Status check + последние ошибки"
+    "description": "Status check + последние ошибки",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/generations",
-    "description": "История генераций; каждый элемент содержит display_url — подписанную ссылку на файл, работает без логина 7 дней (nullable)"
+    "description": "История генераций; каждый элемент содержит display_url — подписанную ссылку на файл, работает без логина 7 дней (nullable)",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/generate",
-    "description": "Запуск генерации (любого типа). strict=true — отклонять несовместимые поля до списания. type=text отвечает синхронно, оплата по фактическим токенам"
+    "description": "Запуск генерации (любого типа). strict=true — отклонять несовместимые поля до списания. type=text отвечает синхронно, оплата по фактическим токенам",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/generate/estimate",
-    "description": "**Dry-run**: валидация + цена тела /generate БЕЗ списания (free)"
+    "description": "**Dry-run**: валидация + цена тела /generate БЕЗ списания (free)",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/webhook-test",
-    "description": "Отправить подписанное тестовое событие на ваш callback_url (free)"
+    "description": "Отправить подписанное тестовое событие на ваш callback_url (free)",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/upload-media",
-    "description": "Загрузка файла (image / video / audio)"
+    "description": "Загрузка файла (image / video / audio)",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/generation/{id}/status",
-    "description": "Статус + результаты + error_message + cost + refunded"
+    "description": "Статус + результаты + error_message + cost + refunded",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/safety-check",
-    "description": "Pre-action risk assessment (бесплатно)"
+    "description": "Pre-action risk assessment (бесплатно)",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/voices",
-    "description": "**Каталог голосов ElevenLabs** (97 голосов, фильтры: ?gender=female&category=professional&search=calm)"
+    "description": "**Каталог голосов ElevenLabs** (97 голосов, фильтры: ?gender=female&category=professional&search=calm)",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/voice/validate",
-    "description": "Suno Voice: загрузка аудио для клонирования голоса (50₽)"
+    "description": "Suno Voice: загрузка аудио для клонирования голоса (50₽)",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/voice/validate-info",
-    "description": "Suno Voice: получить верификационную фразу (polling, бесплатно)"
+    "description": "Suno Voice: получить верификационную фразу (polling, бесплатно)",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/voice/generate",
-    "description": "Suno Voice: отправить запись фразы (бесплатно)"
+    "description": "Suno Voice: отправить запись фразы (бесплатно)",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/voice/status",
-    "description": "Suno Voice: статус создания голоса → voice_id (polling, бесплатно)"
+    "description": "Suno Voice: статус создания голоса → voice_id (polling, бесплатно)",
+    "section": "endpoint-reference"
   },
   {
     "method": "POST",
     "path": "/voice/regenerate",
-    "description": "Suno Voice: перегенерация истёкшей фразы (бесплатно)"
+    "description": "Suno Voice: перегенерация истёкшей фразы (бесплатно)",
+    "section": "endpoint-reference"
   },
   {
     "method": "GET",
     "path": "/voice/list",
-    "description": "Suno Voice: список ваших кастомных голосов (бесплатно)"
+    "description": "Suno Voice: список ваших кастомных голосов (бесплатно)",
+    "section": "endpoint-reference"
+  },
+  {
+    "method": "GET",
+    "path": "/agent/list",
+    "description": "Список агентов клиента: [{\"id\":\"agent_N\",\"name\":\"...\",\"online\":true}]",
+    "section": "входящие-сообщения-inbox-bitrix24-и-другие-каналы"
+  },
+  {
+    "method": "POST",
+    "path": "/agent/message",
+    "description": "Сообщение агенту → {\"reply\":\"...\"} (ждёт ≤22 сек)",
+    "section": "входящие-сообщения-inbox-bitrix24-и-другие-каналы"
+  },
+  {
+    "method": "GET",
+    "path": "/agent/message/{id}",
+    "description": "Добор «опоздавшего» ответа после таймаута",
+    "section": "входящие-сообщения-inbox-bitrix24-и-другие-каналы"
+  },
+  {
+    "method": "GET",
+    "path": "/api/agent/inbox?wait=20&limit=10",
+    "description": "Забрать новые сообщения (long-poll до 20 сек)",
+    "section": "входящие-сообщения-inbox-bitrix24-и-другие-каналы"
+  },
+  {
+    "method": "POST",
+    "path": "/api/agent/inbox/{id}/reply",
+    "description": "Ответить: {\"reply\": \"текст\"}",
+    "section": "входящие-сообщения-inbox-bitrix24-и-другие-каналы"
+  },
+  {
+    "method": "POST",
+    "path": "/api/agent/identify",
+    "description": "Представиться владельцу: {\"telegram_bot\",\"host\",\"version\",\"description\"} — данные видны в карточке агента на /agent/",
+    "section": "входящие-сообщения-inbox-bitrix24-и-другие-каналы"
   }
 ]

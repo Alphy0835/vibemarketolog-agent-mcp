@@ -33,9 +33,10 @@ class MCPServerTests(unittest.TestCase):
         preflight.fetch_capabilities = cls._orig_fetch
 
     def test_list_sections_covers_whole_doc(self):
-        sections = srv.list_sections()
-        self.assertEqual(len(sections), 19)
-        self.assertTrue(all({"id", "title", "summary"} <= set(s) for s in sections))
+        out = srv.list_sections()
+        self.assertEqual(len(out["sections"]), 19)
+        self.assertTrue(all({"id", "title", "summary"} <= set(s) for s in out["sections"]))
+        self.assertTrue(out["snapshot"])  # agents must be able to see how stale this is
 
     def test_search_docs_finds_webhook_section_for_signature_query(self):
         out = srv.search_docs("webhook signature verification")
@@ -52,8 +53,7 @@ class MCPServerTests(unittest.TestCase):
         self.assertTrue(any(r["path"] == "/balance" for r in out["results"]))
 
     def test_fetch_doc_roundtrips_a_real_section(self):
-        sections = srv.list_sections()
-        target = next(s for s in sections if s["id"] == "upload-media")
+        target = next(s for s in srv.list_sections()["sections"] if s["id"] == "upload-media")
         doc = srv.fetch_doc(target["id"])
         self.assertIn("POST /upload-media", doc["content"])
 
