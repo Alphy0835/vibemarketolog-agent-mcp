@@ -1,7 +1,12 @@
 """
 Offline tests -- no network, no token. Runs against a dated snapshot of
-GET /capabilities (examples/capabilities.sample.json, fetched 2026-08-08)
+GET /capabilities (examples/capabilities.sample.json, fetched 2026-08-12)
 so the suite is deterministic even after the platform ships new models.
+
+Determinism has a price: a stale snapshot makes the suite agree with the past
+rather than with the API. The 2026-08-08 snapshot lacked `price_from`, which is
+why a live benchmark run -- not these tests -- found the validator rejecting
+`strict`. Refresh it alongside the corpus, not only when something breaks.
 """
 import hashlib
 import hmac
@@ -186,6 +191,40 @@ class UnknownFieldGuidanceTests(unittest.TestCase):
     def test_non_dict_params_is_an_error_not_a_crash(self):
         errors, _, _ = validate(self.caps, "image", "z-image", ["prompt"])
         self.assertTrue(any("must be a JSON object" in e for e in errors))
+
+    def test_strict_in_params_is_not_an_unknown_field(self):
+        """Regression, found by the benchmark against a live agent: `strict`
+        is a body-level field (api_generate puts it next to type/model), not a
+        model field. Calling it unknown told the agent to delete the one flag
+        that stops a wrong request from being billed -- the validator arguing
+        against the repo's own advice."""
+        errors, _, _ = validate(self.caps, "video", "minimax-h3", {
+            "prompt": "test", "strict": True,
+        })
+        self.assertEqual([e for e in errors if "strict" in e], [])
+
+    def test_callback_url_in_params_is_not_an_unknown_field(self):
+        errors, _, _ = validate(self.caps, "video", "minimax-h3", {
+            "prompt": "test", "callback_url": "https://example.com/hook",
+        })
+        self.assertEqual([e for e in errors if "callback_url" in e], [])
+
+    def test_body_control_fields_are_exactly_the_ones_api_generate_adds(self):
+        """If api_generate learns a new body-level field, this list has to
+        learn it too, or the validator starts calling it unknown again."""
+        import inspect
+        src = inspect.getsource(preflight.api_generate)
+        for field in preflight.BODY_CONTROL_FIELDS:
+            self.assertIn(f'body["{field}"]', src, f"{field} is not set by api_generate")
+
+    def test_type_inside_params_warns_that_it_overrides(self):
+        """Not an error -- it lands in the same body -- but it silently wins
+        over the type argument, which is worth hearing about."""
+        errors, warnings, _ = validate(self.caps, "video", "minimax-h3", {
+            "prompt": "test", "type": "image",
+        })
+        self.assertEqual([e for e in errors if "'type'" in e], [])
+        self.assertTrue(any("overrides" in w for w in warnings), warnings)
 
 
 class NetworkRetryTests(unittest.TestCase):

@@ -359,6 +359,20 @@ def _where_else_is_field(caps, field, current_type, current_model):
     return hits
 
 
+# Fields that live in the request body next to `type` and `model` rather than
+# in a model's own schema (see api_generate: body = {type, model, **params} plus
+# these). They are legitimate everywhere, so they must never be reported as
+# unknown -- doing so tells an agent to remove `strict`, which is the exact
+# protection this repo exists to switch on. Found by the benchmark: an agent
+# that had read the whole docs page enabled strict, and the validator called it
+# a mistake.
+BODY_CONTROL_FIELDS = {"strict", "callback_url"}
+# These two are passed separately; repeating them inside params is not an error
+# on the wire (it lands in the same body) but it silently overrides the explicit
+# argument, so it is worth saying out loud.
+BODY_ROUTING_FIELDS = {"type", "model"}
+
+
 def validate(caps, type_, model, params):
     """Returns (errors: list[str], warnings: list[str], hint: str|None)."""
     errors, warnings = [], []
@@ -394,7 +408,13 @@ def validate(caps, type_, model, params):
     #    similar copy-paste mistakes: the field is simply not part of
     #    this model's schema, so it's silently ignored server-side while
     #    the request still runs (and bills) in some default mode.
-    for field in sorted(params.keys() - known):
+    for field in sorted(params.keys() & BODY_ROUTING_FIELDS):
+        warnings.append(
+            f"'{field}' is passed separately and does not belong in params -- "
+            f"the copy inside params wins and silently overrides '{type_ if field == 'type' else model}'"
+        )
+
+    for field in sorted(params.keys() - known - BODY_CONTROL_FIELDS - BODY_ROUTING_FIELDS):
         msg = (
             f"field '{field}' is not part of the '{model}' schema "
             f"(known fields: {', '.join(sorted(known)) or '-'}) "

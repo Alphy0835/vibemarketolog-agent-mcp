@@ -50,6 +50,19 @@
         "context_window": 400000,
         "sample_cost_rub": 4.2,
         "sample_note": "about 4.2₽ for a 1000-token prompt with a 300-token answer"
+      },
+      "gpt-5.6-luna": {
+        "label": "GPT-5.6 Luna",
+        "rub_per_1m": {
+          "in": 60,
+          "out": 360,
+          "cache_read": 6
+        },
+        "min_charge_rub": 0.5,
+        "max_output_tokens": 8192,
+        "context_window": 400000,
+        "sample_cost_rub": 0.5,
+        "sample_note": "about 0.5₽ for a 1000-token prompt with a 300-token answer"
       }
     }
   },
@@ -71,7 +84,7 @@
       "veo3_fast|veo3.1|veo3": "image_urls: [\"...\"] + generation_type: \"image-to-video\"",
       "kling-3.0-std|pro": "image_urls: [\"...\"]",
       "seedance-2|seedance-2-fast": "first_frame_url: \"...\"",
-      "grok-itv-10|20|30": "image_urls: [\"...\"]",
+      "grok-itv": "image_urls: [\"...\"] — use the BASE name: the price tier is chosen by duration (≤6s is the cheapest). Fixed-tier keys grok-itv-10|20 charge their flat tier price regardless of duration.",
       "motion-control-720p|1080p": "character_image_url + reference_video_url"
     },
     "golden_rules": [
@@ -620,6 +633,11 @@
           "grok-ttv-10",
           "grok-ttv-20"
         ],
+        "tier_bounds": {
+          "grok-ttv": "1-6s",
+          "grok-ttv-10": "7-10s",
+          "grok-ttv-20": "11-15s"
+        },
         "required": [
           "prompt"
         ],
@@ -645,7 +663,8 @@
         "limits": {
           "duration": "1-15s",
           "prompt_max": 4096
-        }
+        },
+        "hint": "Call the BASE name grok-ttv: the price tier is picked by duration (see tier_bounds). Direct tier keys grok-ttv-10|20 charge their flat tier price regardless of duration; legacy grok-ttv-30 is retired (duration is clamped to 15s)."
       },
       "grok-itv": {
         "price": 36,
@@ -659,6 +678,11 @@
           "grok-itv-10",
           "grok-itv-20"
         ],
+        "tier_bounds": {
+          "grok-itv": "1-6s",
+          "grok-itv-10": "7-10s",
+          "grok-itv-20": "11-15s"
+        },
         "required": [
           "prompt",
           "image_urls"
@@ -687,7 +711,7 @@
           "duration": "1-15s",
           "prompt_max": 4096
         },
-        "hint": "image_urls: exactly 1 stable URL. Use POST /api/agent/upload-media."
+        "hint": "image_urls: exactly 1 stable URL. Use POST /api/agent/upload-media. Call the BASE name grok-itv: the price tier is picked by duration (see tier_bounds). Direct tier keys grok-itv-10|20 charge their flat tier price regardless of duration; legacy grok-itv-30 is retired (duration is clamped to 15s)."
       },
       "grok-extend": {
         "price": 144,
@@ -792,6 +816,8 @@
       },
       "minimax-h3": {
         "price": 222,
+        "price_from": 148,
+        "price_note": "price = цена при дефолтных параметрах (то, что спишет /generate без доп. полей); price_from = минимальная цена (её же показывает /prices). Точная сумма — POST /generate/estimate.",
         "description": "MiniMax H3 (Hailuo 03) — 2K video with built-in stereo audio, 4-15s. Three modes in one model: text-to-video, image-to-video (opening/closing frames) and reference-to-video (image + video + audio references).",
         "required": [
           "prompt"
@@ -831,6 +857,8 @@
       },
       "pixverse-v6": {
         "price": 40,
+        "price_from": 12,
+        "price_note": "price = цена при дефолтных параметрах (то, что спишет /generate без доп. полей); price_from = минимальная цена (её же показывает /prices). Точная сумма — POST /generate/estimate.",
         "description": "PixVerse V6 — cheapest per-second video with built-in audio, 3-15s, up to 1080p. Five modes in one model: text-to-video, image-to-video, transition between two frames, reference-to-video (1-7 tagged references) and extend of an existing clip.",
         "required": [
           "prompt"
@@ -1372,6 +1400,22 @@
           }
         ]
       },
+      "my-voice-tts": {
+        "price": 29,
+        "description": "Your cloned voice TTS (MiniMax) — озвучка текстa голосом, клонированным в кабинете. Price per-character: 10₽ per started 1000 chars.",
+        "required": [
+          "prompt",
+          "cloned_voice_id"
+        ],
+        "optional": [
+          "speed"
+        ],
+        "limits": {
+          "prompt_max": 5000,
+          "speed": "0.7-1.2"
+        },
+        "note": "cloned_voice_id — id ВАШЕГО клонированного голоса (создаётся в кабинете). Голос обязан принадлежать владельцу API-ключа, иначе отказ «Голос не найден» (деньги возвращаются)."
+      },
       "el-sound-fx-v2": {
         "price": 19,
         "description": "ElevenLabs Sound FX v2 — generate sound effects from text description",
@@ -1553,6 +1597,34 @@
         },
         "hint": "Answer comes back in the same response (no polling). Price is charged per actual tokens: 1500₽ per 1M input, 9000₽ per 1M output, minimum 2₽ per call. A reserve is held by max_tokens and the unused part is refunded immediately. thinking=true turns on reasoning (better on hard tasks, costs output tokens); it is off by default.",
         "preserves_input": false
+      },
+      "gpt-5.6-luna": {
+        "price": null,
+        "description": "GPT-5.6 Luna — synchronous text generation, billed per actual tokens",
+        "required": [
+          "prompt"
+        ],
+        "optional": [
+          "system",
+          "max_tokens",
+          "effort",
+          "thinking"
+        ],
+        "enums": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "limits": {
+          "max_tokens": 8192,
+          "context_window": 400000
+        },
+        "hint": "Answer comes back in the same response (no polling). Price is charged per actual tokens: 60₽ per 1M input, 360₽ per 1M output, minimum 0.5₽ per call. A reserve is held by max_tokens and the unused part is refunded immediately. thinking=true turns on reasoning (better on hard tasks, costs output tokens); it is off by default.",
+        "preserves_input": false
       }
     }
   },
@@ -1584,6 +1656,25 @@
     "limits": {
       "brands_per_user": 10,
       "products_per_user": 50
+    }
+  },
+  "acceptance": {
+    "note": "Pass an `acceptance` object in POST /generate with machine-checkable criteria; GET /generation/{id}/status returns an `acceptance` block with verdict passed/partial/failed/skipped and failed_checks[]. Informational only: it changes neither the generation status nor billing. Clients that do not send the spec get the exact same response as before.",
+    "checks": {
+      "format": "png|jpg|jpeg|webp|gif|mp4|mov|mp3|wav — actual file type must match",
+      "aspect_ratio": "\"W:H\" (images only), with aspect_ratio_tolerance (relative, default 0.02)",
+      "min_width": "minimum width in px (images only)",
+      "min_height": "minimum height in px (images only)",
+      "max_file_size_mb": "maximum file size",
+      "min_file_size_kb": "minimum file size",
+      "not_blank": "true — file must be non-empty"
+    },
+    "example": {
+      "acceptance": {
+        "format": "png",
+        "aspect_ratio": "1:1",
+        "min_width": 1024
+      }
     }
   },
   "upload_endpoint": {

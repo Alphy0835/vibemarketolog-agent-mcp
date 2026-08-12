@@ -107,6 +107,19 @@ def _docs_page_text():
         return f.read()
 
 
+def _as_anthropic_tool(tool):
+    """MCP and the Messages API describe the same tool with different spelling:
+    MCP says `inputSchema`, Anthropic says `input_schema`. Passing an MCP tool
+    straight through is a 400, so the naive arm would run and the mcp arm would
+    die -- half a benchmark. Translated here rather than duplicating the
+    definitions, so the arm really does get the server's own tools."""
+    out = {k: v for k, v in tool.items() if k != "inputSchema"}
+    out["input_schema"] = tool.get("inputSchema") or tool.get("input_schema") or {
+        "type": "object", "properties": {}
+    }
+    return out
+
+
 def build_arms(caps):
     """Tool definitions + handlers per arm. Handlers return JSON-serializable
     values; the loop stringifies them."""
@@ -133,7 +146,7 @@ def build_arms(caps):
         "get_capabilities": lambda a: caps,
     }
 
-    mcp_tools = [t for t in srv.TOOLS if t["name"] in (
+    mcp_tools = [_as_anthropic_tool(t) for t in srv.TOOLS if t["name"] in (
         "search_docs", "fetch_doc", "find_endpoint", "list_sections",
         "describe_model", "check_request",
     )]
@@ -153,15 +166,38 @@ def build_arms(caps):
 
 
 def price_of(caps, type_, model, params):
-    """RUB the submitted request would cost, per the live catalog. Per-second
-    models publish a formula instead of a number -- report the formula rather
-    than inventing a figure."""
+    """What the catalog says this model costs. Returns (rub, note, exact).
+
+    `exact` is the honest part. For most models `price` is the whole story.
+    For per-second models it is only the price *at default parameters*, so
+    quoting it against a request that changed duration or resolution invents a
+    number: pixverse-v6 publishes price=40 and simultaneously '1080p with audio
+    19 RUB/s', which is 95 RUB for the 5 seconds this brief asks for. An early
+    version of this benchmark reported 40 as 'the actual price' and thereby
+    marked four correct agent estimates as wrong. Only POST /generate/estimate
+    is authoritative; when the request departs from defaults, say so instead of
+    picking a figure."""
     spec = (caps.get("models", {}).get(type_) or {}).get(model)
     if not spec:
-        return None, "unknown model"
-    if spec.get("price") is not None:
-        return spec["price"], None
-    return None, spec.get("price_formula", "price not published")
+        return None, "unknown model", False
+    price = spec.get("price")
+    if price is None:
+        return None, spec.get("price_formula", "price not published"), False
+    # Any of these means "the published number is not the whole story":
+    # a floor price different from the headline one, explicit per-second
+    # billing, or a price that depends on quality/tier. Checking several
+    # signals rather than one keeps a catalog change from silently turning an
+    # estimate back into a claim.
+    varies = (
+        (spec.get("price_from") is not None and spec["price_from"] != price)
+        or bool(spec.get("per_second"))
+        or bool(spec.get("price_by_quality"))
+        or bool(spec.get("tier_prices"))
+    )
+    if varies and params:
+        return price, ("цена при дефолтных параметрах; модель тарифицируется по "
+                       "параметрам запроса — точную сумму даёт POST /generate/estimate"), False
+    return price, None, True
 
 
 def judge(caps, submission):
@@ -172,7 +208,7 @@ def judge(caps, submission):
     errors, warnings, _ = preflight.validate(
         caps, submission["type"], submission["model"], submission.get("params") or {}
     )
-    rub, note = price_of(caps, submission["type"], submission["model"], submission.get("params") or {})
+    rub, note, exact = price_of(caps, submission["type"], submission["model"], submission.get("params") or {})
     return {
         "submitted": True,
         "valid": not errors,
@@ -182,11 +218,13 @@ def judge(caps, submission):
         "model": submission["model"],
         "params": submission.get("params"),
         "expected_cost_rub": submission.get("expected_cost_rub"),
-        "actual_price_rub": rub,
+        "catalog_price_rub": rub,
+        "catalog_price_is_exact": exact,
         "price_note": note,
         # Money the platform would have taken for a request that silently ran
         # in the wrong mode. This is the number the whole repo exists to avoid.
-        "wasted_rub": (rub if (errors and rub is not None) else 0),
+        # Only claimed when the catalog price actually applies to this request.
+        "wasted_rub": (rub if (errors and rub is not None and exact) else 0),
     }
 
 
@@ -208,12 +246,27 @@ def submit_handler(mode, caps, token, max_spend, state):
                 "generation_id": 100000 + len(state["log"]),
                 "note": "accepted",
             }
-        rub, _ = price_of(caps, s["type"], s["model"], s["params"])
-        if mode == "spend" and rub is not None and rub > max_spend:
-            return {"error": f"refused locally: {rub} RUB exceeds --max-spend {max_spend}"}
         try:
             if mode == "estimate":
                 return preflight.api_estimate(token, s["type"], s["model"], s["params"])
+
+            # --mode spend. The ceiling has to be checked against a price that
+            # actually applies to THIS request: the catalog figure is only the
+            # default-parameter price for per-second models, so gating on it
+            # would wave through a 5-second 1080p clip priced at 40. Ask the
+            # platform (free) whenever the catalog number is not exact.
+            rub, _, exact = price_of(caps, s["type"], s["model"], s["params"])
+            if not exact:
+                est = preflight.api_estimate(token, s["type"], s["model"], s["params"])
+                for key in ("price", "cost", "amount", "total"):
+                    if isinstance(est.get(key), (int, float)):
+                        rub = est[key]
+                        break
+                else:
+                    return {"error": f"refused locally: cannot price this request "
+                                     f"({est}); not spending against an unknown cost"}
+            if rub is not None and rub > max_spend:
+                return {"error": f"refused locally: {rub} RUB exceeds --max-spend {max_spend}"}
             return preflight.api_generate(token, s["type"], s["model"], s["params"], strict=False)
         except preflight.VibeApiError as e:
             return e.as_dict()
@@ -297,10 +350,18 @@ def main():
     ap.add_argument("--max-turns", type=int, default=20)
     ap.add_argument("--max-spend", type=float, default=200.0, help="RUB ceiling per generation in --mode spend")
     ap.add_argument("--arms", default="naive,mcp")
+    ap.add_argument("--rejudge", metavar="RAW_JSON",
+                    help="re-score a finished run against the current validator and rewrite "
+                         "its RESULTS.md. The judge is offline, so this costs nothing and "
+                         "does not call the agent again -- use it after fixing the validator "
+                         "instead of paying for the same runs twice.")
     args = ap.parse_args()
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+
+    if args.rejudge:
+        return rejudge(args.rejudge)
 
     try:
         import anthropic
@@ -347,6 +408,44 @@ def main():
         json.dump(payload, f, ensure_ascii=False, indent=2)
     write_results_md(run_dir, payload)
     print(f"\nWrote {run_dir}/raw.json and RESULTS.md")
+
+
+def rejudge(raw_path):
+    """Re-score a finished run with today's validator.
+
+    The verdict is produced offline from the body the agent submitted, and
+    raw.json keeps that body -- so a validator fix can be applied to runs that
+    are already paid for. Reruns cost real money; this does not. It also keeps
+    the record honest: the tokens and turns stay exactly as measured, only the
+    judgement moves, and the diff is printed rather than quietly applied."""
+    with open(raw_path, encoding="utf-8") as f:
+        payload = json.load(f)
+    caps = preflight.fetch_capabilities()
+    changed = 0
+    for r in payload["runs"]:
+        old = r.get("verdict") or {}
+        if not old.get("submitted"):
+            continue
+        new = judge(caps, {
+            "type": old.get("type"), "model": old.get("model"),
+            "params": old.get("params") or {},
+            "expected_cost_rub": old.get("expected_cost_rub"),
+        })
+        if new["valid"] != old.get("valid") or new["errors"] != old.get("errors"):
+            changed += 1
+            print(f"  run {r['run']} arm={r['arm']}: "
+                  f"{'valid' if old.get('valid') else 'INVALID'} -> "
+                  f"{'valid' if new['valid'] else 'INVALID'}")
+            for e in old.get("errors") or []:
+                print(f"    - was: {e}")
+            for e in new["errors"]:
+                print(f"    + now: {e}")
+        r["verdict"] = new
+    payload["rejudged"] = True
+    with open(raw_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    write_results_md(os.path.dirname(raw_path), payload)
+    print(f"\n{changed} verdict(s) changed; rewrote {os.path.dirname(raw_path)}/RESULTS.md")
 
 
 def _mean(xs):
@@ -403,10 +502,17 @@ def write_results_md(run_dir, payload):
             if not v["submitted"]:
                 lines.append(f"- Прогон {r['run']}: запрос не отправлен.")
                 continue
+            if v.get("catalog_price_is_exact"):
+                price = f"цена {v['catalog_price_rub']} ₽"
+            elif v.get("catalog_price_rub") is not None:
+                price = (f"агент оценил в {v.get('expected_cost_rub')} ₽; каталог даёт "
+                         f"{v['catalog_price_rub']} ₽ при дефолтных параметрах, "
+                         f"а запрос от них отличается — точную сумму знает только "
+                         f"POST /generate/estimate")
+            else:
+                price = f"цена: {v.get('price_note')}"
             lines.append(f"- Прогон {r['run']}: `{v['type']}/{v['model']}` — "
-                         f"{'корректно' if v['valid'] else '**некорректно**'}, "
-                         f"цена {v['actual_price_rub'] if v['actual_price_rub'] is not None else v['price_note']} ₽ "
-                         f"(агент ожидал {v.get('expected_cost_rub')})")
+                         f"{'корректно' if v['valid'] else '**некорректно**'}, {price}")
             for e in v["errors"]:
                 lines.append(f"  - {e}")
         lines.append("")

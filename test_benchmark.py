@@ -106,6 +106,19 @@ class ArmSymmetryTests(unittest.TestCase):
         self.assertIn("read_docs_page", naive)
         self.assertIn("get_capabilities", naive)
 
+    def test_every_tool_is_shaped_the_way_the_messages_api_wants(self):
+        """Caught a real 400 the hard way: tools/mcp_server.py spells it
+        `inputSchema` (MCP), the Messages API wants `input_schema`. The naive
+        arm hand-writes its tools and was fine; the mcp arm forwarded the
+        server's own and died on its first call -- half a benchmark. A
+        name-only check missed it, so this one asserts the shape."""
+        for arm_name, arm in self.arms.items():
+            for tool in arm["tools"]:
+                self.assertIn("input_schema", tool, f"{arm_name}/{tool['name']}")
+                self.assertNotIn("inputSchema", tool, f"{arm_name}/{tool['name']}")
+                self.assertEqual(tool["input_schema"].get("type"), "object",
+                                 f"{arm_name}/{tool['name']}")
+
     def test_naive_docs_tool_returns_the_whole_corpus(self):
         text = self.arms["naive"]["handlers"]["read_docs_page"]({})
         self.assertGreater(len(text), 50_000)
@@ -142,12 +155,27 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(v["wasted_rub"], 0)
 
     def test_the_documented_mistake_is_scored_as_wasted_money(self):
+        """z-image, not a video model: the money figure may only be asserted
+        on a model whose published price is flat. Every video model in the
+        catalog bills by the second, so 'you wasted N RUB' there would be a
+        guess dressed as a measurement."""
+        v = bench.judge(self.caps, {
+            "type": "image", "model": "z-image",
+            "params": {"prompt": "чашка кофе", "video_duration": 5},
+        })
+        self.assertFalse(v["valid"])
+        self.assertTrue(v["catalog_price_is_exact"])
+        self.assertGreater(v["wasted_rub"], 0)
+        self.assertTrue(any("video_duration" in e for e in v["errors"]))
+
+    def test_the_documented_image_input_mistake_is_still_caught(self):
+        """Separated from the money assertion above: catching the mistake and
+        pricing it are different claims, and only one of them is flat-priced."""
         v = bench.judge(self.caps, {
             "type": "video", "model": "minimax-h3",
             "params": {"prompt": "чашка кофе", "image_input": "https://x/1.jpg"},
         })
         self.assertFalse(v["valid"])
-        self.assertGreater(v["wasted_rub"], 0)
         self.assertTrue(any("image_input" in e for e in v["errors"]))
 
     def test_no_submission_is_a_failure_not_a_crash(self):
@@ -156,9 +184,37 @@ class JudgeTests(unittest.TestCase):
         self.assertFalse(v["valid"])
 
     def test_per_second_model_reports_its_formula_instead_of_a_made_up_price(self):
-        rub, note = bench.price_of(self.caps, "video", "motion-control-720p", {})
+        rub, note, exact = bench.price_of(self.caps, "video", "motion-control-720p", {})
         self.assertIsNone(rub)
+        self.assertFalse(exact)
         self.assertIn("video_duration", note)
+
+    def test_variable_price_model_is_not_reported_as_exact(self):
+        """The bug this catches cost the benchmark its credibility once:
+        pixverse-v6 publishes price=40 (default parameters) next to
+        '1080p with audio 19 RUB/s'. Quoting 40 against a 5-second 1080p
+        request marked four correct agent estimates as wrong."""
+        spec = self.caps["models"]["video"]["pixverse-v6"]
+        self.assertIsNotNone(spec.get("price_from"),
+                             "fixture predates price_from -- refresh it, or this test proves nothing")
+        self.assertNotEqual(spec["price_from"], spec.get("price"))
+        rub, note, exact = bench.price_of(self.caps, "video", "pixverse-v6", {
+            "prompt": "x", "duration": 5, "resolution": "1080p", "generate_audio": True,
+        })
+        self.assertFalse(exact, "a per-second price must not be reported as exact")
+        self.assertIsNotNone(note)
+
+    def test_no_money_is_called_wasted_when_the_price_is_not_known_exactly(self):
+        """'Wasted N RUB' is the loudest number in the report. It may only be
+        claimed when N actually applies to the submitted request."""
+        v = bench.judge(self.caps, {
+            "type": "video", "model": "pixverse-v6",
+            "params": {"prompt": "x", "duration": 5, "resolution": "1080p",
+                       "image_input": "https://x/1.jpg"},
+        })
+        self.assertFalse(v["valid"])
+        self.assertEqual(v["wasted_rub"], 0)
+        self.assertFalse(v["catalog_price_is_exact"])
 
 
 class SubmitHandlerTests(unittest.TestCase):
@@ -293,7 +349,7 @@ class AgentLoopTests(unittest.TestCase):
         ])
         verdict = bench.judge(self.caps, state["submission"])
         self.assertFalse(verdict["valid"])
-        self.assertGreater(verdict["wasted_rub"], 0)
+        self.assertTrue(any("image_input" in e for e in verdict["errors"]))
         self.assertEqual(r["tool_calls"]["submit_generation"], 1)
 
 
@@ -307,14 +363,14 @@ class ReportTests(unittest.TestCase):
                  "tokens": {"input": 60000, "output": 900, "cache_read": 0, "cache_write": 0},
                  "total_tokens": 60900, "tool_calls": {"read_docs_page": 1},
                  "verdict": {"submitted": True, "valid": False, "errors": ["field 'image_input' ..."],
-                             "type": "video", "model": "minimax-h3", "actual_price_rub": 222,
-                             "price_note": None, "expected_cost_rub": 222, "wasted_rub": 222}},
+                             "type": "video", "model": "minimax-h3", "catalog_price_rub": 222,
+                             "catalog_price_is_exact": True, "price_note": None,"expected_cost_rub": 222, "wasted_rub": 222}},
                 {"arm": "mcp", "run": 1, "turns": 4, "seconds": 30, "usd": 0.05,
                  "tokens": {"input": 7000, "output": 800, "cache_read": 0, "cache_write": 0},
                  "total_tokens": 7800, "tool_calls": {"search_docs": 1},
                  "verdict": {"submitted": True, "valid": True, "errors": [],
-                             "type": "video", "model": "minimax-h3", "actual_price_rub": 222,
-                             "price_note": None, "expected_cost_rub": 222, "wasted_rub": 0}},
+                             "type": "video", "model": "minimax-h3", "catalog_price_rub": 222,
+                             "catalog_price_is_exact": True, "price_note": None,"expected_cost_rub": 222, "wasted_rub": 0}},
             ],
         }
         tmp = tempfile.mkdtemp()
