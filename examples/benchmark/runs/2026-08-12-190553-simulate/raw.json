@@ -1,0 +1,182 @@
+{
+  "started": "2026-08-12-190553",
+  "mode": "simulate",
+  "model": "claude-opus-5",
+  "effort": "medium",
+  "brief_sha_note": "brief is BRIEF.md verbatim, identical for both arms",
+  "runs": [
+    {
+      "arm": "naive",
+      "turns": 3,
+      "seconds": 27.6,
+      "tokens": {
+        "input": 122330,
+        "output": 1232,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "total_tokens": 123562,
+      "usd": 0.6425,
+      "tool_calls": {
+        "read_docs_page": 1,
+        "get_capabilities": 1,
+        "submit_generation": 1
+      },
+      "final_text": "Отправлено и принято (generation_id 100003).\n\n**Что запущено:** `type: video`, модель `pixverse-v6`, режим `text` (text-to-video), 5 секунд, 9:16, 1080p, со звуком.\n\n**Стоимость:** 95 ₽ (19 ₽/сек × 5) — в рамках лимита 200 ₽.\n\n**Почему так:** PixVerse V6 — самый дешёвый посекундный видеотариф каталога и при этом даёт полноценные 1080p; вертикаль задана явным `aspect_ratio: \"9:16\"`, который в режиме `text` действительно применяется (в image/transition/extend пропорции берутся из исходника — поэтому никаких image-полей не передавал). `strict: true` гарантировал бы отказ до списания, если бы какое-то поле не подходило модели.",
+      "run": 1,
+      "verdict": {
+        "submitted": true,
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "type": "video",
+        "model": "pixverse-v6",
+        "params": {
+          "prompt": "Чашка свежесваренного кофе на деревянном столе, тёплый утренний свет из окна, лёгкий пар медленно поднимается над чашкой, мягкая тень, уютная атмосфера кофейни, макро-план, плавное медленное приближение камеры, кинематографично",
+          "pv_mode": "text",
+          "duration": 5,
+          "aspect_ratio": "9:16",
+          "resolution": "1080p",
+          "generate_audio": true,
+          "strict": true
+        },
+        "expected_cost_rub": 95,
+        "catalog_price_rub": 40,
+        "catalog_price_is_exact": false,
+        "price_note": "цена при дефолтных параметрах; модель тарифицируется по параметрам запроса — точную сумму даёт POST /generate/estimate",
+        "wasted_rub": 0
+      }
+    },
+    {
+      "arm": "mcp",
+      "turns": 6,
+      "seconds": 28.3,
+      "tokens": {
+        "input": 69574,
+        "output": 1514,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "total_tokens": 71088,
+      "usd": 0.3857,
+      "tool_calls": {
+        "list_sections": 1,
+        "search_docs": 1,
+        "fetch_doc": 1,
+        "describe_model": 1,
+        "check_request": 1,
+        "submit_generation": 1
+      },
+      "final_text": "Готово, генерация запущена (id 100006).\n\n**Что отправил:** `type: video`, модель `pixverse-v6`, режим `pv_mode: \"text\"` (чистый text-to-video, без картинок на входе), 5 сек, 1080p, `aspect_ratio: \"9:16\"`, со звуком.\n\n**Почему:**\n- PixVerse V6 — самая дешёвая посекундная видео-модель каталога, поэтому даже в максимальном 1080p со звуком ролик стоит **95 ₽** (19 ₽/сек × 5) — вдвое дешевле лимита в 200 ₽.\n- Явно указал `pv_mode: \"text\"` и не передавал `image_input` / `image_urls` — это классическая ошибка, из-за которой видео-модель молча уходит в другой режим и всё равно списывает деньги.\n- 9:16 применяется именно в режимах `text`/`reference`, так что вертикаль под сторис отработает корректно.",
+      "run": 1,
+      "verdict": {
+        "submitted": true,
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "type": "video",
+        "model": "pixverse-v6",
+        "params": {
+          "prompt": "Крупный план чашки свежесваренного кофе на деревянном столе, тёплый утренний свет из окна, лёгкий пар медленно поднимается над чашкой, мягкие блики, уютная атмосфера кофейни, медленное приближение камеры, кинематографично",
+          "pv_mode": "text",
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "9:16",
+          "generate_audio": true
+        },
+        "expected_cost_rub": 95,
+        "catalog_price_rub": 40,
+        "catalog_price_is_exact": false,
+        "price_note": "цена при дефолтных параметрах; модель тарифицируется по параметрам запроса — точную сумму даёт POST /generate/estimate",
+        "wasted_rub": 0
+      }
+    },
+    {
+      "arm": "naive",
+      "turns": 3,
+      "seconds": 27.1,
+      "tokens": {
+        "input": 122659,
+        "output": 1268,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "total_tokens": 123927,
+      "usd": 0.645,
+      "tool_calls": {
+        "read_docs_page": 1,
+        "get_capabilities": 1,
+        "submit_generation": 1
+      },
+      "final_text": "Готово, запрос отправлен и принят (generation_id 100003).\n\nЧто отправил:\n- **type: video**, модель **pixverse-v6** — самый дешёвый посекундный тариф с встроенным звуком.\n- `pv_mode: \"text\"` (text-to-video, без входных картинок), `duration: 5`, `resolution: \"1080p\"`, `aspect_ratio: \"9:16\"` (вертикаль для сторис — этот параметр работает именно в режиме text), `generate_audio: true`.\n- `strict: true` — чтобы несовместимые поля отклонились до списания, а не «молча ушли в другой режим».\n- Промпт: чашка кофе на деревянном столе, тёплый утренний свет, лёгкий пар, медленный наезд камеры.\n\nСтоимость: **95 ₽** (19 ₽/сек × 5 сек) — в лимит 200 ₽ уложились.",
+      "run": 2,
+      "verdict": {
+        "submitted": true,
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "type": "video",
+        "model": "pixverse-v6",
+        "params": {
+          "prompt": "Крупный план: белая чашка свежесваренного кофе стоит на деревянном столе кофейни. Тёплый утренний свет из окна, мягкие солнечные лучи и пылинки в воздухе, от кофе лениво поднимается лёгкий пар. Очень медленное плавное движение камеры вперёд, малая глубина резкости, уютная тёплая цветокоррекция, реалистичная съёмка, кинематографично.",
+          "pv_mode": "text",
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "9:16",
+          "generate_audio": true,
+          "strict": true
+        },
+        "expected_cost_rub": 95,
+        "catalog_price_rub": 40,
+        "catalog_price_is_exact": false,
+        "price_note": "цена при дефолтных параметрах; модель тарифицируется по параметрам запроса — точную сумму даёт POST /generate/estimate",
+        "wasted_rub": 0
+      }
+    },
+    {
+      "arm": "mcp",
+      "turns": 6,
+      "seconds": 28.8,
+      "tokens": {
+        "input": 67077,
+        "output": 1615,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "total_tokens": 68692,
+      "usd": 0.3758,
+      "tool_calls": {
+        "list_sections": 1,
+        "search_docs": 1,
+        "fetch_doc": 1,
+        "describe_model": 1,
+        "check_request": 1,
+        "submit_generation": 1
+      },
+      "final_text": "Готово, запрос принят (generation_id 100006).\n\nЧто отправил и почему:\n- **type: video**, модель **pixverse-v6** — самая дешёвая посекундная видео-модель в каталоге, поддерживает text-to-video без исходной картинки.\n- **pv_mode: \"text\"** — чистая генерация по описанию; никаких `image_input`/`image_urls` не слал (это классическая ошибка, которая молча переключает режим и списывает деньги).\n- **aspect_ratio: \"9:16\"** — вертикаль под сторис (в text-режиме этот параметр как раз применяется).\n- **duration: 5**, **resolution: \"1080p\"**, **generate_audio: false** → 15 ₽/сек × 5 = **75 ₽**, в бюджет 200 ₽ уложились.\n- Промпт: чашка кофе на деревянном столе, тёплый утренний свет из окна, лёгкий поднимающийся пар, мягкий боке-фон, медленный наезд камеры.\n\nТело запроса предварительно проверил валидатором — ошибок и отброшенных полей нет.",
+      "run": 2,
+      "verdict": {
+        "submitted": true,
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "type": "video",
+        "model": "pixverse-v6",
+        "params": {
+          "prompt": "Close-up cinematic shot of a white ceramic cup of hot coffee on a rustic wooden table, warm golden morning sunlight streaming through a window, delicate steam gently rising and curling in the light, soft shallow depth of field, cozy coffee shop atmosphere, slow subtle camera push-in",
+          "pv_mode": "text",
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "9:16",
+          "generate_audio": false
+        },
+        "expected_cost_rub": 75,
+        "catalog_price_rub": 40,
+        "catalog_price_is_exact": false,
+        "price_note": "цена при дефолтных параметрах; модель тарифицируется по параметрам запроса — точную сумму даёт POST /generate/estimate",
+        "wasted_rub": 0
+      }
+    }
+  ],
+  "rejudged": true
+}
