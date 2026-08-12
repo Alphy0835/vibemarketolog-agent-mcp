@@ -217,6 +217,24 @@ class UnknownFieldGuidanceTests(unittest.TestCase):
         for field in preflight.BODY_CONTROL_FIELDS:
             self.assertIn(f'body["{field}"]', src, f"{field} is not set by api_generate")
 
+    def test_capabilities_still_omits_the_body_control_fields(self):
+        """A ratchet on someone else's bug, not ours.
+
+        BODY_CONTROL_FIELDS exists because GET /capabilities recommends
+        strict=true in prose while listing it in no model's schema -- see
+        FINDINGS.md #1 in the docs repo. If the platform fixes that, this test
+        fails, and the right response is to update FINDINGS.md (and possibly
+        drop the workaround), not to delete the assertion."""
+        declared = {
+            f for models in self.caps["models"].values() for spec in models.values()
+            for f in set(spec.get("required", [])) | set(spec.get("optional", []))
+        }
+        still_missing = preflight.BODY_CONTROL_FIELDS - declared
+        self.assertEqual(
+            still_missing, preflight.BODY_CONTROL_FIELDS,
+            "capabilities now declares some body-level fields -- update FINDINGS.md #1",
+        )
+
     def test_type_inside_params_warns_that_it_overrides(self):
         """Not an error -- it lands in the same body -- but it silently wins
         over the type argument, which is worth hearing about."""
