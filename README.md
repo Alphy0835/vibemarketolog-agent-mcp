@@ -65,6 +65,25 @@ python preflight.py check --type video --model minimax-h3 --params '{"image_inpu
 Последняя команда — та самая ошибка, которую платформа называет главной у
 агентов. Ловится локально, до сети, бесплатно.
 
+**Проверка гипотезы, а не только цифры.** [`examples/benchmark/`](examples/benchmark/)
+— A/B на живом агенте: один и тот же брифинг, одна и та же модель, отличается
+**только набор инструментов**. Наивная ветка получает всю страницу документации
+и весь каталог `GET /capabilities`; MCP-ветка — поиск, схему модели и валидатор.
+Меряются токены (из `usage` API, не оценкой), ходы, время и — главное — был ли
+итоговый запрос корректным и сколько рублей ушло бы впустую, если нет.
+
+Вход в документацию, измеренный без запуска агента: **34 092 токена** у наивной
+ветки против **1 963** у MCP-ветки — 17× нижней границы, и это на каждом ходу
+цикла, а не один раз.
+
+```bash
+python -m pip install anthropic && python examples/benchmark/run.py --repeat 3
+```
+
+По умолчанию ничего не списывается: заглушка `submit_generation` ведёт себя как
+платформа по документации — принимает запрос молча, даже неправильный. Судья
+работает офлайн и видит то, чего не увидел агент.
+
 **Реальный прогон.** `examples/demo_run.py` проходит всю цепочку против живого
 API — `/me` → `/balance` → `/capabilities` → локальная валидация → бесплатный
 dry-run → реальная генерация → поллинг → скачивание файла — и пишет протокол,
@@ -422,7 +441,7 @@ python tools/sync_docs_repo.py --target ../vibemarketolog-docs --check   # CI gu
 python -m unittest discover -p "test_*.py" -v
 ```
 
-95 tests, fully offline and no token required (network-dependent calls
+118 tests, fully offline and no token required (network-dependent calls
 run against a dated `examples/capabilities.sample.json` fixture, or
 have `preflight.api_*`/`urllib.request.urlopen` monkeypatched, so
 nothing hits the real API):
@@ -446,6 +465,11 @@ nothing hits the real API):
   never lower them to make a change pass.
 - `test_demo_run.py` — the end-to-end demo driven against stubbed API calls,
   including that no credential can reach the committed transcript.
+- `test_benchmark.py` — the A/B benchmark harness driven against a scripted fake
+  Anthropic client. Most of it exists to pin the benchmark's one load-bearing
+  property: that the two arms differ in their tool set and in nothing else —
+  same system prompt, same model, same effort, same brief, and a submit stub
+  that accepts an invalid body exactly as the real platform does.
 
 CI (`.github/workflows/tests.yml`) runs all of it on Linux and Windows against
 Python 3.8 and 3.13, with `VIBE_API_TOKEN` explicitly empty so anything
@@ -476,6 +500,10 @@ examples/
   demo_run.py               end-to-end run against the live API
   capabilities.sample.json  offline test fixture
   runs/                     committed transcripts + artifacts of real runs
+  benchmark/                A/B: same brief, two tool sets, measured
+    BRIEF.md                 the brief, verbatim and identical for both arms
+    run.py                   the harness
+    runs/                    committed results
 .github/workflows/         tests (Linux+Windows, 3.8+3.13) and the weekly docs refresh
 .mcp.json, .cursor/mcp.json  client auto-discovery configs
 ```
