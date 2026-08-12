@@ -441,7 +441,15 @@ def rejudge(raw_path):
             for e in new["errors"]:
                 print(f"    + now: {e}")
         r["verdict"] = new
+    # Recorded in the report itself, not only here. A reader of RESULTS.md must
+    # not have to open raw.json to learn that the verdicts were recomputed after
+    # the run -- that is the difference between disclosure and a footnote nobody
+    # reads.
     payload["rejudged"] = True
+    payload["rejudge_note"] = (
+        "Вердикты пересчитаны офлайн после прогона, исправленным валидатором. "
+        "Токены, ходы и время — как измерены, они не пересчитывались."
+    )
     with open(raw_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
     write_results_md(os.path.dirname(raw_path), payload)
@@ -464,6 +472,14 @@ def write_results_md(run_dir, payload):
         "Брифинг — `BRIEF.md`, дословно одинаковый для обеих веток; "
         "отличается только набор инструментов.",
         "",
+    ]
+    if payload.get("rejudged"):
+        lines += [
+            f"> ⚠️ {payload.get('rejudge_note', 'Вердикты пересчитаны офлайн после прогона.')}",
+            "> Что именно изменилось — в истории коммитов и в `raw.json`.",
+            "",
+        ]
+    lines += [
         "| | " + " | ".join(by_arm) + " |",
         "|---|" + "---|" * len(by_arm),
     ]

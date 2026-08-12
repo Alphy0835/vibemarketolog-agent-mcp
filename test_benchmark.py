@@ -358,6 +358,65 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(r["tool_calls"]["submit_generation"], 1)
 
 
+class RejudgeDisclosureTests(unittest.TestCase):
+    """A re-scored run must say so in the file people read.
+
+    raw.json already carried `rejudged: true`, but RESULTS.md did not, so a
+    reader of the report alone would think the verdicts came straight out of
+    the run. Recomputing a verdict after the fact is legitimate -- hiding that
+    you did is not."""
+
+    def _payload(self, **extra):
+        p = {
+            "started": "2026-08-12-000000", "mode": "simulate",
+            "model": "claude-opus-5", "effort": "medium",
+            "runs": [
+                {"arm": "mcp", "run": 1, "turns": 4, "seconds": 30, "usd": 0.05,
+                 "tokens": {"input": 7000, "output": 800, "cache_read": 0, "cache_write": 0},
+                 "total_tokens": 7800, "tool_calls": {"search_docs": 1},
+                 "verdict": {"submitted": True, "valid": True, "errors": [],
+                             "type": "video", "model": "minimax-h3",
+                             "catalog_price_rub": 222, "catalog_price_is_exact": True,
+                             "price_note": None, "expected_cost_rub": 222, "wasted_rub": 0}},
+            ],
+        }
+        p.update(extra)
+        return p
+
+    def _render(self, payload):
+        d = tempfile.mkdtemp()
+        bench.write_results_md(d, payload)
+        path = os.path.join(d, "RESULTS.md")
+        with open(path, encoding="utf-8") as f:
+            body = f.read()
+        os.unlink(path)
+        os.rmdir(d)
+        return body
+
+    def test_a_rejudged_run_says_so_in_results_md(self):
+        body = self._render(self._payload(rejudged=True, rejudge_note="Вердикты пересчитаны офлайн."))
+        self.assertIn("пересчитаны", body)
+
+    def test_a_normal_run_carries_no_such_warning(self):
+        body = self._render(self._payload())
+        self.assertNotIn("пересчитаны", body)
+
+    def test_the_published_run_is_marked_as_rejudged(self):
+        """The committed run really was re-scored after the validator fix, so
+        its report has to carry the notice -- this pins the actual artifact,
+        not just the renderer."""
+        run_dir = os.path.join(ROOT, "examples", "benchmark", "runs")
+        raws = [os.path.join(run_dir, d, "raw.json") for d in os.listdir(run_dir)
+                if os.path.isdir(os.path.join(run_dir, d))]
+        for raw in raws:
+            with open(raw, encoding="utf-8") as f:
+                payload = json.load(f)
+            if not payload.get("rejudged"):
+                continue
+            with open(os.path.join(os.path.dirname(raw), "RESULTS.md"), encoding="utf-8") as f:
+                self.assertIn("пересчитаны", f.read(), f"{raw} is rejudged but its report is silent")
+
+
 class SessionTranscriptTests(unittest.TestCase):
     """session_tokens.py reads Claude Code transcripts for the subscription
     run (SUBSCRIPTION.md). It reports numbers that will be published, so the
