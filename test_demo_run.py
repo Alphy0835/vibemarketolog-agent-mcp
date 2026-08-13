@@ -27,6 +27,45 @@ _spec.loader.exec_module(demo_run)
 FIXTURE = os.path.join(ROOT, "examples", "capabilities.sample.json")
 
 
+class RunsDirectoryHonestyTests(unittest.TestCase):
+    """The docs may not claim generations that are not on disk.
+
+    ROADMAP said "в examples/runs/ пока прогоны по image" while the directory
+    had never existed in the repo's history. Nobody lied on purpose -- the text
+    described the intended state and was never revisited. That is exactly how a
+    repository about honest measurement ends up advertising work it did not do,
+    so the claim is now checked against the filesystem instead of trusted.
+    """
+
+    RUNS = os.path.join(ROOT, "examples", "runs")
+
+    def _run_dirs(self):
+        if not os.path.isdir(self.RUNS):
+            return []
+        return [d for d in os.listdir(self.RUNS)
+                if os.path.isdir(os.path.join(self.RUNS, d)) and not d.startswith(".")]
+
+    def _read(self, *parts):
+        with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+            return f.read()
+
+    def test_docs_admit_the_runs_directory_is_empty(self):
+        if self._run_dirs():
+            self.skipTest("real runs exist now -- the other test covers this case")
+        self.assertIn("Пока пусто", self._read("examples", "README.md"),
+                      "examples/runs is empty; examples/README.md must say so")
+        self.assertIn("пуст", self._read("ROADMAP.md"),
+                      "examples/runs is empty; ROADMAP must say so")
+
+    def test_docs_stop_saying_empty_once_a_run_lands(self):
+        """The mirror image: a stale 'пока пусто' after a real run is the same
+        failure pointed the other way."""
+        if not self._run_dirs():
+            self.skipTest("no runs yet -- the other test covers this case")
+        self.assertNotIn("Пока пусто", self._read("examples", "README.md"),
+                         "a real run exists; drop the 'empty' notice")
+
+
 class RedactionTests(unittest.TestCase):
     """The transcript gets committed. A token must not be able to reach it."""
 
